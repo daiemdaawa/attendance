@@ -17,7 +17,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn:active{opacity:.8}.btn.sm{width:auto;padding:9px 16px;font-size:15px;border-radius:10px}
 .btn.gh{background:var(--blsoft);color:var(--bl)}.btn.rd{background:var(--rdsoft);color:var(--rd)}.btn.gn{background:var(--gr);color:#fff}
 .btn:disabled{opacity:.45}
-input,select,textarea{width:100%;border:0;background:#fff;border-radius:12px;padding:13px 14px;font-size:17px;outline:none;box-shadow:inset 0 0 0 1px var(--ln)}
+input,select,textarea{width:100%;border:0;background:var(--card);border-radius:12px;padding:13px 14px;color:var(--tx);font-size:17px;outline:none;box-shadow:inset 0 0 0 1px var(--ln)}
 input:focus,select:focus,textarea:focus{box-shadow:inset 0 0 0 2px var(--bl)}
 .sheet input,.sheet select,.sheet textarea{background:var(--bg);box-shadow:none}
 .sheet input:focus,.sheet select:focus,.sheet textarea:focus{box-shadow:inset 0 0 0 2px var(--bl)}
@@ -51,7 +51,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .act.in{background:var(--gr)}.act.out{background:var(--rd)}.act:active{filter:brightness(.92)}
 .act.sec{padding:14px;font-size:17px;font-weight:600;background:var(--soft);color:var(--tx)}.act.sec.in{color:var(--gr2);background:var(--grsoft)}.act.sec.out{color:var(--rd);background:var(--rdsoft)}
 .act:disabled{opacity:.5}
-.done{position:fixed;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:fi .2s;padding:20px}
+.done{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:fi .2s;padding:20px}
 .done .ck{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;margin-bottom:22px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 .done .ck svg{width:64px;height:64px}.done .ck path{stroke-dasharray:60;stroke-dashoffset:60;animation:dr .45s .2s ease forwards}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}@keyframes dr{to{stroke-dashoffset:0}}
@@ -67,7 +67,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .seg{display:flex;background:rgba(118,118,128,.12);border-radius:10px;padding:2px;margin-bottom:14px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font-size:14px;font-weight:500;cursor:pointer}
 .seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14)}
-.tbl{border-radius:14px;overflow:hidden;background:#fff;margin-bottom:14px}
+.tbl{border-radius:14px;overflow:hidden;background:var(--card);margin-bottom:14px}
 .tr{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px;padding:12px 16px;border-bottom:.5px solid var(--ln);align-items:center;cursor:pointer}
 .tr:last-child{border:0}.th{background:var(--soft2);font-size:12px;color:var(--mut);cursor:default;font-weight:500;padding:9px 16px}
 .tr .n{font-weight:500}.tr .b{font-size:12px;color:var(--mut);display:block;font-weight:400}
@@ -151,6 +151,7 @@ body{background:#000}
 .cd.ok{background:#0c2812;color:#4cd97b}.cd.warn{background:#2e2010;color:#ffb340}.cd.no{background:#2c2a12;color:#d6c86a}.cd.ab{background:#351410;color:#ff7a70}
 .cd.lv,.lvb{background:#281430;color:#c488ff}
 .toast{background:rgba(242,242,247,.96);color:#000}
+.tabs{background:rgba(28,28,30,.92);border-top-color:rgba(255,255,255,.16)}
 .grp button:active,.grp .gr:active{background:#2c2c2e}}
 html.dark{--bg:#000;--card:#1c1c1e;--tx:#f2f2f7;--mut:#98989f;--ln:rgba(255,255,255,.14);--soft:#2c2c2e;--soft2:#2c2c2e;--blsoft:#0b2338;--grsoft:#0c2812;--rdsoft:#351410;--orsoft:#2e2010;--pusoft:#281430;--tlsoft:#0b2830;--pksoft:#2c1218}
 html.dark body{background:#000}
@@ -160,6 +161,7 @@ html.dark .st.g{background:#0c2812;color:#4cd97b}html.dark .st.b{background:#0b2
 html.dark .cd.ok{background:#0c2812;color:#4cd97b}html.dark .cd.warn{background:#2e2010;color:#ffb340}html.dark .cd.no{background:#2c2a12;color:#d6c86a}html.dark .cd.ab{background:#351410;color:#ff7a70}
 html.dark .cd.lv,html.dark .lvb{background:#281430;color:#c488ff}
 html.dark .toast{background:rgba(242,242,247,.96);color:#000}
+html.dark .tabs{background:rgba(28,28,30,.92);border-top-color:rgba(255,255,255,.16)}
 html.dark .grp button:active,html.dark .grp .gr:active{background:#2c2c2e}
 </style></head><body><div class="splash" id="ps" style="z-index:60"><img src="logo.jpg" alt=""><div class="sp1" id="sg"></div><div class="sp2">صناع السعادة</div></div><script>(function(){if(sessionStorage.getItem("att_sp")){var o=document.getElementById("ps");if(o)o.remove();return}var h=+new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hour12:false,timeZone:"Africa/Cairo"}).format(new Date())%24;document.getElementById("sg").textContent=(h<12?"صباح الخير":"مساء الخير")+"، أهلًا بك"})()</script><div id="app"></div>
 <script src="config.js?v=29"></script><script src="app.js?v=32"></script></body></html>
