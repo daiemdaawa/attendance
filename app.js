@@ -40,10 +40,10 @@ const IC_GEAR='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 async function kiosk(){
  if(clockT){clearInterval(clockT);clockT=null}
  if(!K.code){return linkScreen()}
- $app.innerHTML='<div class="top"><div><div class="co">'+CO+'</div><h1 id="bn">'+esc(K.branch||'')+'</h1></div><button class="ico" id="gear" aria-label="إعدادات الجهاز">'+IC_GEAR+'</button></div><div class="wrap"><div class="clock"><div><span id="dt"></span><div style="font-size:13px;opacity:.8;margin-top:2px">اختار اسمك علشان تسجل</div></div><b id="clk"></b></div><input class="search" id="q" placeholder="ابحث عن اسمك" autocomplete="off"><div id="list"><div class="empty">جاري التحميل…</div></div></div>';
+ $app.innerHTML='<div class="top"><div><div class="co">'+CO+'</div><h1 id="bn">'+esc(K.branch||'')+'</h1></div><button class="ico" id="gear" aria-label="إعدادات الجهاز">'+IC_GEAR+'</button></div><div class="wrap"><div class="clock"><div><span id="dt"></span><div style="font-size:13px;opacity:.8;margin-top:2px">اختار اسمك علشان تسجل</div></div><b id="clk"></b></div><button class="scanbtn" id="scan"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 17c.8-2 2.4-3 4.5-3s3.7 1 4.5 3"/></svg><span>سجّل بوجهك<small>قف أمام الكاميرا وارمش مرة</small></span></button><div class="orl"><i></i>أو اختار اسمك<i></i></div><input class="search" id="q" placeholder="ابحث عن اسمك" autocomplete="off"><div id="list"><div class="empty">جاري التحميل…</div></div></div>';
  const tick=()=>{const c=document.getElementById('clk');if(!c){clearInterval(clockT);return}const tt=tm(new Date().toISOString()).split(' ');c.innerHTML=tt[0]+' <i style="font-size:16px;font-style:normal;opacity:.85">'+(tt[1]||'')+'</i>';document.getElementById('dt').textContent=fDW.format(new Date())};
  tick();clockT=setInterval(tick,15000);
- document.getElementById('gear').onclick=kioskSettings;
+ document.getElementById('gear').onclick=kioskSettings;document.getElementById('scan').onclick=faceScan;
  document.getElementById('q').oninput=e=>{K.q=e.target.value;drawList()};
  await loadEmps();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(p.state==='prompt'||p.state==='denied'){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
 }
@@ -57,7 +57,7 @@ function drawList(){const l=document.getElementById('list');if(!l)return;const q
  if(!K.emps.length){l.innerHTML='<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>المدير بيضيفهم من تبويب الموظفين.</div>';return}
  if(!a.length){l.innerHTML='<div class="empty">لا توجد نتائج</div>';return}
  l.innerHTML='<div class="grp">'+a.map(e=>{const k=e.last_kind;const s=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'';
-  return '<button class="gr" data-id="'+e.id+'"><span class="av '+(k||'')+'">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
+  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
  l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>empSheet(b.dataset.id));drawFoot()}
 function drawFoot(){const l=document.getElementById('list');if(!l||document.getElementById('vb'))return;const d=document.createElement('div');d.innerHTML='<button class="btn gh" id="vb">موظف من فرع آخر؟ اضغط هنا</button><div class="hint" style="text-align:center">لو انت اتنقلت أو بتشتغل النهاردة في الفرع ده</div>';l.appendChild(d);document.getElementById('vb').onclick=visitorSheet}
 function visitorSheet(){sheet('<h3>موظف من فرع آخر</h3><div class="sub">اكتب اسمك (حرفين على الأقل) وهيظهر لك، اختاره وسجل حضورك على تليفون هذا الفرع</div><input id="vq" placeholder="اكتب اسمك" autocomplete="off"><div id="vr" style="margin-top:12px"></div>',(bg,close)=>{let t=null;const q=bg.querySelector('#vq');q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();const o=bg.querySelector('#vr');if(v.length<2){o.innerHTML='';return}try{const r=await rpc('att_find',{p_code:K.code,p_q:v});o.innerHTML=r&&r.length?'<div class="grp">'+r.map(e=>'<button class="gr" data-i="'+e.id+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">فرع '+esc(e.branch)+'</span></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty" style="padding:16px">لا توجد نتائج</div>';o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=r.find(x=>x.id===b.dataset.i);close();empSheet(e.id,e)})}catch(_){o.innerHTML='<div class="empty" style="padding:16px">لا يوجد اتصال</div>'}},300)}})}
@@ -69,8 +69,8 @@ function empSheet(id,vis){const e=vis||K.emps.find(x=>x.id===id);if(!e)return;co
  const bOut='<button class="act '+(inFirst?'sec out':'out')+'" data-k="out">تسجيل انصراف'+(inFirst?'':'<small>خلصت شغلك ومروح</small>')+'</button>';
  sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3><div class="sub">'+sub+'</div>'+(inFirst?bIn+bOut:bOut+bIn)+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
   bg.querySelector('#cx').onclick=close;
-  bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري تحديد الموقع والتسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
-   try{const loc=await locP;const r=await rpc('att_punch',{p_code:K.code,p_employee:id,p_kind:b.dataset.k,p_lat:loc?loc.lat:null,p_lng:loc?loc.lng:null,p_acc:loc?loc.acc:null});
+  bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
+   try{const loc=await locP;const pb=await quietPhoto();const pn=pb?await upPhoto(pb,'m'):null;const r=await rpc('att_punch',{p_code:K.code,p_employee:id,p_kind:b.dataset.k,p_lat:loc?loc.lat:null,p_lng:loc?loc.lng:null,p_acc:loc?loc.acc:null,p_photo:pn});
     if(r&&r.ok){close();if(navigator.vibrate)navigator.vibrate(40);done(r,loc)}
     else if(r&&r.error==='dup'){toast('تم تسجيل نفس العملية قبل أقل من دقيقة');close()}
     else{toast('تعذر التسجيل، حدّث الصفحة وحاول مرة أخرى');close();loadEmps()}}
@@ -163,7 +163,9 @@ function drawRep(){const r=M.rp,res=document.getElementById('res');if(!res)retur
  res.innerHTML=h;
  res.querySelectorAll('.tr[data-i]').forEach(t=>t.onclick=()=>rowSheet(M.rows[+t.dataset.i]));
  const x=document.getElementById('xl');if(x)x.onclick=exportXlsx;const p=document.getElementById('pr');if(p)p.onclick=()=>window.print()}
-function flagTxt(p){const b=M.branches.find(x=>x.id===p.branch_id)||{};
+function phTxt(p){return !p.photo?'<span class="pill out">بدون صورة</span>':p.photo[0]==='f'?'<span class="pill in">تعرّف بالوجه</span>':'<span class="pill">يدوي بصورة</span>'}
+function flagTxt(p){const b=M.branches.find(x=>x.id===p.branch_id)||{};if(p.flag!=='manual'&&p.photo!==undefined)return phTxt(p)+flagTxt2(p);return flagTxt2(p)}
+function flagTxt2(p){
  if(p.flag==='manual')return'<span class="pill">يدوي</span>';
  if(p.flag==='noloc')return'<span class="pill out">بدون موقع</span>';
  const a='<a class="lnk" style="padding:0 6px" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+p.lat+','+p.lng+'">الخريطة</a>';
@@ -171,7 +173,7 @@ function flagTxt(p){const b=M.branches.find(x=>x.id===p.branch_id)||{};
  if(p.flag==='ok')return'<span class="pill in">داخل الفرع ('+p.dist+' م)</span>'+a;
  return'<span class="pill">موقع مسجل</span>'+a}
 function rowSheet(w){
- const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap"><span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
+ const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap">'+(p.photo?'<a href="'+PH_URL(p.photo)+'" target="_blank" rel="noopener"><img class="pthumb" src="'+PH_URL(p.photo)+'"></a>':'')+'<span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
   bg.querySelector('#cl').onclick=bg.close;
   bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('حذف هذا التسجيل؟ لا يمكن التراجع.','حذف'))return;try{await api('/rest/v1/att_punches?id=eq.'+b.dataset.d,{method:'DELETE',auth:true});toast('تم الحذف');bg.close();await repView()}catch(_){toast('تعذر الحذف')}});
   bg.querySelector('#am').onclick=()=>{bg.querySelector('.sheet').innerHTML='<h3>تسجيل يدوي</h3><div class="sub">'+esc(w.name)+' · <bdi>'+w.day+'</bdi><br>يظهر في التقرير بعلامة "يدوي"</div><label>النوع</label><select id="mk"><option value="in">حضور</option><option value="out">انصراف</option></select><label>الساعة</label><input type="time" id="mt"><div class="err" id="me"></div><button class="btn" id="ms">حفظ</button>';
@@ -181,7 +183,7 @@ function rowSheet(w){
 /* ---- employees ---- */
 function empView(){const body=document.getElementById('body');
  const list=M.emps.filter(e=>String(e.branch_id)===M.eb);
- body.innerHTML='<label style="margin-top:0">الفرع</label><select id="eb">'+M.branches.map(b=>'<option value="'+b.id+'" '+(String(b.id)===M.eb?'selected':'')+'>'+esc(b.name)+' ('+M.emps.filter(e=>e.branch_id===b.id&&e.active).length+')</option>').join('')+'</select><div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div><div id="el">'+(list.length?'<div class="grp">'+list.map(e=>'<button class="gr" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'</span><span class="pill">'+(e.active?hm(+e.req_hours)+' ساعة':'متوقف')+'</span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".</div>')+'</div><div class="hint">الرقم على كل موظف هو عدد ساعات العمل المطلوبة يوميًا (١٠ أو ١٢). اضغط على الموظف لتعديل اسمه أو ساعاته أو نقله لفرع آخر.</div>';
+ body.innerHTML='<label style="margin-top:0">الفرع</label><select id="eb">'+M.branches.map(b=>'<option value="'+b.id+'" '+(String(b.id)===M.eb?'selected':'')+'>'+esc(b.name)+' ('+M.emps.filter(e=>e.branch_id===b.id&&e.active).length+')</option>').join('')+'</select><div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div><div id="el">'+(list.length?'<div class="grp">'+list.map(e=>'<button class="gr" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'">'+avHtml(e,'av')+'<span class="nm">'+esc(e.name)+'</span>'+(e.face&&e.face.d?'<span class="pill in">وجه ✓</span>':'')+'<span class="pill">'+(e.active?hm(+e.req_hours)+' ساعة':'متوقف')+'</span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".</div>')+'</div><div class="hint">الرقم على كل موظف هو عدد ساعات العمل المطلوبة يوميًا (١٠ أو ١٢). اضغط على الموظف لتعديل اسمه أو ساعاته أو نقله لفرع آخر.</div>';
  document.getElementById('eb').onchange=e=>{M.eb=e.target.value;empView()};
  document.getElementById('ad').onclick=()=>addEmp(false);document.getElementById('bk').onclick=()=>addEmp(true);
  body.querySelectorAll('.gr').forEach(b=>b.onclick=()=>editEmp(b.dataset.id))}
@@ -194,8 +196,8 @@ function addEmp(bulk){sheet('<h3>'+(bulk?'إضافة عدة أسماء':'موظ�
  bg.querySelector('#sv').onclick=async()=>{const nms=names();if(!nms.length){bg.querySelector('#er').textContent='اكتب الاسم';return}
   const ex=new Set(M.emps.filter(e=>String(e.branch_id)===M.eb).map(e=>e.name));const nn=[...new Set(nms)].filter(n=>!ex.has(n));
   try{if(nn.length)await api('/rest/v1/att_employees',{method:'POST',auth:true,body:nn.map(n=>({branch_id:+M.eb,name:n,req_hours:hrsVal(bg)}))});await loadBase();close();toast(nn.length?'تمت إضافة '+nn.length:'الأسماء موجودة بالفعل');empView()}catch(_){bg.querySelector('#er').textContent='تعذر الحفظ'}}})}
-function editEmp(id){const e=M.emps.find(x=>x.id===id);sheet('<h3>'+esc(e.name)+'</h3><div class="sub">تعديل بيانات الموظف</div><label>الاسم</label><input id="nm" value="'+esc(e.name)+'"><label>الفرع الأساسي</label><select id="bs">'+M.branches.map(b=>'<option value="'+b.id+'" '+(b.id===e.branch_id?'selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select><div class="hint">عند النقل لفرع آخر: تسجيلاته القديمة تفضل في تقارير الفرع القديم، ويتسجل النقل في سجل الموظف. وأي موظف يقدر يسجل حضوره من تليفون أي فرع (زر "موظف من فرع آخر").</div><label>ساعات العمل المطلوبة يوميًا</label>'+hrsSeg(e.req_hours)+'<div id="trh"></div><div class="err" id="er"></div><button class="btn" id="sv">حفظ</button><div style="height:8px"></div><button class="btn '+(e.active?'rd':'gh')+'" id="ac">'+(e.active?'إيقاف الموظف (ترك العمل)':'إعادة تفعيل')+'</button>',(bg,close)=>{
- hrsBind(bg);
+function editEmp(id){const e=M.emps.find(x=>x.id===id);sheet('<h3>'+esc(e.name)+'</h3><div class="sub">تعديل بيانات الموظف</div><label>الاسم</label><input id="nm" value="'+esc(e.name)+'"><label>الفرع الأساسي</label><select id="bs">'+M.branches.map(b=>'<option value="'+b.id+'" '+(b.id===e.branch_id?'selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select><div class="hint">عند النقل لفرع آخر: تسجيلاته القديمة تفضل في تقارير الفرع القديم، ويتسجل النقل في سجل الموظف. وأي موظف يقدر يسجل حضوره من تليفون أي فرع (زر "موظف من فرع آخر").</div><label>ساعات العمل المطلوبة يوميًا</label>'+hrsSeg(e.req_hours)+'<div id="trh"></div><div class="sectl">الوجه</div><div class="grp"><div class="gr" style="cursor:default;gap:12px">'+avHtml(e,'av')+'<span class="nm" style="font-size:15px">'+(e.face&&e.face.d?'الوجه مسجل ✓':'الوجه غير مسجل')+'</span><button class="btn sm" id="ef">'+(e.face&&e.face.d?'إعادة التسجيل':'تسجيل الوجه')+'</button></div></div><div class="hint">لازم الموظف يقف قدام كاميرا هذا التليفون في إضاءة كويسة وبدون نظارة شمس أو كمامة.</div><button class="btn gh" id="mo" style="margin-top:8px">ملخص الحضور الشهري</button><div class="err" id="er"></div><button class="btn" id="sv">حفظ</button><div style="height:8px"></div><button class="btn '+(e.active?'rd':'gh')+'" id="ac">'+(e.active?'إيقاف الموظف (ترك العمل)':'إعادة تفعيل')+'</button>',(bg,close)=>{
+ hrsBind(bg);bg.querySelector('#ef').onclick=()=>{close();enrollFace(e,empView)};bg.querySelector('#mo').onclick=()=>{close();monthSheet(e)};
  api('/rest/v1/att_transfers?employee_id=eq.'+id+'&order=at.desc',{auth:true}).then(t=>{if(t&&t.length)bg.querySelector('#trh').innerHTML='<div class="sectl">سجل النقل</div><div class="grp">'+t.map(x=>'<div class="gr" style="cursor:default;min-height:44px;font-size:14px">من '+esc(bName(x.from_branch))+' إلى '+esc(bName(x.to_branch))+'<span style="flex:1"></span><span class="t" style="color:var(--mut)">'+dayOf(x.at)+'</span></div>').join('')+'</div>'}).catch(()=>{});
  const upd=async(b)=>{try{await api('/rest/v1/att_employees?id=eq.'+id,{method:'PATCH',auth:true,body:b});await loadBase();close();empView()}catch(_){bg.querySelector('#er').textContent='تعذر الحفظ'}};
  bg.querySelector('#sv').onclick=()=>{const n=bg.querySelector('#nm').value.trim();if(!n){bg.querySelector('#er').textContent='اكتب الاسم';return}upd({name:n,branch_id:+bg.querySelector('#bs').value,req_hours:hrsVal(bg)})};
@@ -249,6 +251,129 @@ function exportXlsx(){
  sheets.forEach((s,i)=>files.push(['xl/worksheets/sheet'+(i+1)+'.xml',s[1]]));
  const b=zip(files),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='attendance-'+r.from+(r.to!==r.from?'_'+r.to:'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1500)}
 /* ---------- boot ---------- */
+/* ======================= FACE ======================= */
+const FA_BASE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let FA_P=null;
+function loadFace(){if(FA_P)return FA_P;FA_P=new Promise((res,rej)=>{const s=document.createElement('script');s.src=FA_BASE+'dist/face-api.js';s.onload=async()=>{try{const u=FA_BASE+'model/';await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(u),faceapi.nets.faceLandmark68Net.loadFromUri(u),faceapi.nets.faceRecognitionNet.loadFromUri(u)]);res()}catch(e){rej(e)}};s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)});FA_P.catch(()=>{FA_P=null});return FA_P}
+const PH_URL=n=>n?URL_+'/storage/v1/object/public/att-photos/'+n:'';
+function avHtml(e,cls){return e&&e.photo?'<span class="'+(cls||'av')+'" style="background:#eee url('+PH_URL(e.photo)+') center/cover;color:transparent">.</span>':'<span class="'+(cls||'av')+'">'+esc(initial(e?e.name:'?'))+'</span>'}
+function rndName(p){const a=new Uint8Array(12);crypto.getRandomValues(a);return p+'_'+Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')+'.jpg'}
+async function upPhoto(blob,prefix){if(!blob)return null;const n=rndName(prefix);try{const h={apikey:KEY,'Content-Type':'image/jpeg','x-upsert':'false'};if(AUTH&&AUTH.access_token&&prefix==='e'){await ensureTok();h.Authorization='Bearer '+AUTH.access_token}
+ const r=await fetch(URL_+'/storage/v1/object/att-photos/'+n,{method:'POST',headers:h,body:blob});return r.ok?n:null}catch(_){return null}}
+function snap(video){return new Promise(res=>{try{const w=video.videoWidth,h=video.videoHeight;if(!w){return res(null)}const s=Math.min(1,260/w);const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(video,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.6)}catch(_){res(null)}})}
+async function openCam(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');return navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})}
+function camErrTxt(e){return e&&e.name==='NotAllowedError'?'الكاميرا مقفولة. افتح إعدادات المتصفح واختار سماح للكاميرا لهذا الموقع، أو سجّل باسمك.':'تعذر تشغيل الكاميرا. سجّل باسمك.'}
+function camPrompt(){return new Promise(res=>{if(LS.get('att_camok')){return res(true)}
+ sheet('<div class="bigav" style="background:var(--blsoft)"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><h3>تشغيل الكاميرا</h3><div class="sub" style="line-height:1.8">التطبيق بيتعرف على وشك ويسجل حضورك لوحده، ويحفظ صورة صغيرة مع كل تسجيل كإثبات.<br>بعد ما تضغط الزرار المتصفح هيسألك. اختار <b>"سماح"</b> (Allow).</div><button class="btn" id="cp">تشغيل الكاميرا</button><div style="text-align:center"><button class="lnk" id="cs">لاحقًا</button></div>',(bg,close)=>{bg.querySelector('#cs').onclick=()=>{close();res(false)};bg.querySelector('#cp').onclick=()=>{close();LS.set('att_camok',1);res(true)}})})}
+function dist(a,b){let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)}
+function ear(p){const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const e=(i)=>(d(p[i+1],p[i+5])+d(p[i+2],p[i+4]))/(2*d(p[i],p[i+3]));return (e(36)+e(42))/2}
+const FOPT=()=>new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5});
+/* camera overlay: returns {video,stop,say} */
+async function camOverlay(title){const d=document.createElement('div');d.className='camov';
+ d.innerHTML='<div class="cam-top"><b>'+esc(title)+'</b><button class="cam-x" id="cx" aria-label="إغلاق">✕</button></div><div class="cam-box"><video playsinline muted autoplay></video><div class="cam-oval" id="co"></div></div><div class="cam-msg" id="cm">جاري تشغيل الكاميرا…</div><div class="cam-sub" id="cs2"></div><div class="cam-foot" id="cf"></div>';
+ document.body.appendChild(d);const v=d.querySelector('video');let stream=null,alive=true;
+ const o={d,video:v,say:(t,s,c)=>{const m=d.querySelector('#cm');m.textContent=t;m.style.color=c||'#fff';d.querySelector('#cs2').textContent=s||''},oval:c=>{d.querySelector('#co').style.borderColor=c},foot:h=>{d.querySelector('#cf').innerHTML=h},stop:()=>{alive=false;if(stream)stream.getTracks().forEach(t=>t.stop());d.remove()},get alive(){return alive},onclose:null};
+ d.querySelector('#cx').onclick=()=>{o.stop();if(o.onclose)o.onclose()};
+ try{stream=await openCam();v.srcObject=stream;await v.play().catch(()=>{});await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=r;setTimeout(r,2500)})}catch(e){o.stop();throw e}
+ return o}
+/* ---- kiosk face scan ---- */
+async function faceScan(){
+ if(K.busy)return;
+ if(!await camPrompt())return;
+ let cam;try{cam=await camOverlay('مسح الوجه')}catch(e){return toast(camErrTxt(e))}
+ cam.say('جاري تحميل نظام التعرف…','أول مرة بياخد وقت قصير');
+ let faces=null;const fp=rpc('att_faces',{p_code:K.code}).then(r=>{faces=r||[]}).catch(()=>{});
+ try{await Promise.all([loadFace(),fp])}catch(e){cam.stop();return toast('تعذر تحميل نظام التعرف (محتاج إنترنت). سجّل باسمك.')}
+ if(!cam.alive)return;
+ if(!faces||!faces.length){cam.stop();return toast('لا توجد وجوه مسجلة بعد. المدير يسجل الوجوه من شاشة الموظفين.')}
+ const list=faces.filter(f=>f.face&&f.face.d&&f.face.d.length);
+ let loc=getLoc(9000),cand=null,streak=0,t0=Date.now(),blinkSeen=false,maxE=0,minE=9,tBlink=0,phase='find',stop=false;
+ cam.onclose=()=>{stop=true};cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
+ const MATCH=.5,MARGIN=.07;
+ const loop=async()=>{if(stop||!cam.alive)return;
+  let r=null;try{r=await faceapi.detectSingleFace(cam.video,FOPT()).withFaceLandmarks().withFaceDescriptor()}catch(_){}
+  if(stop||!cam.alive)return;
+  if(!r||r.detection.score<.6){cand=null;streak=0;phase='find';maxE=0;minE=9;cam.oval('rgba(255,255,255,.7)');cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
+   if(Date.now()-t0>25000){cam.stop();return noMatch('لم يتم رؤية وجه واضح')}return setTimeout(loop,200)}
+  const box=r.detection.box;if(box.width<cam.video.videoWidth*.22){cam.say('اقترب قليلًا','وجهك بعيد');return setTimeout(loop,200)}
+  const ds=list.map(f=>({f,dd:Math.min(...f.face.d.map(x=>dist(x,r.descriptor)))})).sort((a,b)=>a.dd-b.dd);
+  const b1=ds[0],b2=ds[1];const ok=b1&&b1.dd<MATCH&&(!b2||b2.dd-b1.dd>=MARGIN||b2.f.id===b1.f.id);
+  if(!ok){cand=null;streak=0;maxE=0;minE=9;cam.oval('#ff9f0a');cam.say('جاري التعرف…','ثبّت وجهك وحاول تكون الإضاءة على وشك');
+   if(Date.now()-t0>25000){cam.stop();return noMatch(b1&&b1.dd<.6?'وجه مشابه لأكتر من شخص أو غير واضح':'الوجه غير مسجل')}return setTimeout(loop,200)}
+  if(cand&&cand.f.id===b1.f.id)streak++;else{cand=b1;streak=1;maxE=0;minE=9;blinkSeen=false}
+  if(streak>=3){const e=ear(r.landmarks.positions);maxE=Math.max(maxE,e);minE=Math.min(minE,e);
+   if(!blinkSeen&&maxE>.2&&minE<maxE*.68&&e>minE*1.18)blinkSeen=true;
+   cam.oval('#34c759');
+   if(blinkSeen){const b=await snap(cam.video);cam.stop();return matched(cand.f,b,loc)}
+   cam.say('أهلًا '+cand.f.name.split(' ')[0],'ارمش بعينك مرة واحدة للتأكيد','#9be7ad');
+   if(Date.now()-t0>40000){cam.stop();return noMatch('لم يتم التأكد من الرمش')}}
+  else cam.say('جاري التعرف…','ثبّت وجهك');
+  setTimeout(loop,120)};
+ loop()}
+function noMatch(why){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التعرف</h3><div class="sub">'+esc(why)+'<br>اختار اسمك من القائمة وسجّل يدويًا.</div><button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div><button class="btn gh" id="a2">اختيار الاسم يدويًا</button>',(bg,close)=>{bg.querySelector('#a1').onclick=()=>{close();faceScan()};bg.querySelector('#a2').onclick=close})}
+async function matched(f,blob,locP){
+ const full=K.emps.find(x=>x.id===f.id)||{};const lk=full.last_kind;let kind=lk==='in'?'out':'in';
+ let phN=null;const up=upPhoto(blob,'f').then(n=>{phN=n});
+ const lab=k=>k==='in'?'تسجيل حضور':'تسجيل انصراف';
+ const bg=sheet('<div id="mm"></div>',(bg,close)=>{
+  const draw=()=>{bg.querySelector('#mm').innerHTML='<div class="bigav" style="overflow:hidden;padding:0">'+(blob?'<img id="ph" style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)">':esc(initial(f.name)))+'</div><h3>أنت '+esc(f.name)+'؟</h3><div class="sub">'+(f.branch_id&&K.emps.find(x=>x.id===f.id)?'':'من فرع آخر · ')+'هيتسجل '+(kind==='in'?'الحضور':'الانصراف')+' بعد ثواني</div><button class="act '+kind+'" id="go">'+lab(kind)+'<small id="cdn">تلقائي بعد 4 ثواني</small></button><button class="btn gh" id="sw" style="margin-top:4px">'+lab(kind==='in'?'out':'in')+' بدلًا من ذلك</button><button class="btn gh" id="no" style="margin-top:6px;color:var(--rd)">لست '+esc(f.name.split(' ')[0])+'</button>';
+   if(blob){const im=bg.querySelector('#ph');if(im)im.src=URL.createObjectURL(blob)}
+   let n=4,t=setInterval(()=>{n--;const c=bg.querySelector('#cdn');if(!c){clearInterval(t);return}if(n<=0){clearInterval(t);go()}else c.textContent='تلقائي بعد '+n+' ثواني'},1000);
+   const stopT=()=>clearInterval(t);
+   bg.querySelector('#no').onclick=()=>{stopT();close();noMatch('تم الإلغاء')};
+   bg.querySelector('#sw').onclick=()=>{stopT();kind=kind==='in'?'out':'in';draw()};
+   bg.querySelector('#go').onclick=()=>{stopT();go()};
+   let gone=false;const go=async()=>{if(gone)return;gone=true;stopT();if(K.busy)return;K.busy=true;bg.querySelector('#mm').innerHTML='<div class="empty">جاري التسجيل…</div>';
+    try{await up;const loc=await locP;const r=await rpc('att_punch',{p_code:K.code,p_employee:f.id,p_kind:kind,p_lat:loc?loc.lat:null,p_lng:loc?loc.lng:null,p_acc:loc?loc.acc:null,p_photo:phN});
+     close();if(r&&r.ok){if(navigator.vibrate)navigator.vibrate(40);done(r,loc)}else if(r&&r.error==='dup'){toast('تم تسجيل نفس العملية قبل أقل من دقيقة')}else toast('تعذر التسجيل، حاول مرة أخرى')}
+    catch(_){close();toast('لا يوجد اتصال، لم يتم التسجيل')}K.busy=false}};
+  draw()});
+ bg.addEventListener('click',()=>{})}
+/* manual punch: try to take a quiet evidence photo (never blocks) */
+async function quietPhoto(){try{if(!LS.get('att_camok'))return null;const c=await camOverlay('');c.d.style.cssText='position:fixed;left:-9999px;width:2px;height:2px;opacity:0';await new Promise(r=>setTimeout(r,700));const b=await snap(c.video);c.stop();return b}catch(_){return null}}
+/* ---- enrollment (manager) ---- */
+async function enrollFace(e,after){
+ let cam;try{cam=await camOverlay('تسجيل وجه '+e.name)}catch(er){return toast(camErrTxt(er))}
+ cam.say('جاري تحميل نظام التعرف…','');
+ try{await loadFace()}catch(_){cam.stop();return toast('تعذر تحميل نظام التعرف (محتاج إنترنت)')}
+ const others=M.emps.filter(x=>x.id!==e.id&&x.face&&x.face.d);
+ const got=[];let stop=false,last=0,best=null,bestS=0;cam.onclose=()=>{stop=true};
+ cam.say('انظر إلى الكاميرا مباشرة','سنأخذ 5 لقطات، حرّك وجهك قليلًا بين اللقطة والأخرى');
+ const loop=async()=>{if(stop||!cam.alive)return;
+  let r=null;try{r=await faceapi.detectSingleFace(cam.video,FOPT()).withFaceLandmarks().withFaceDescriptor()}catch(_){}
+  if(stop||!cam.alive)return;
+  if(r&&r.detection.score>.75&&r.detection.box.width>cam.video.videoWidth*.25&&Date.now()-last>900){
+   const clash=others.map(o=>({o,dd:Math.min(...o.face.d.map(x=>dist(x,r.descriptor)))})).sort((a,b)=>a.dd-b.dd)[0];
+   if(clash&&clash.dd<.5){cam.stop();return sheet('<h3>الوجه مسجل بالفعل</h3><div class="sub">الوجه ده شبه '+esc(clash.o.name)+' جدًا. تأكد إن الشخص الصح قدام الكاميرا. لو الاتنين أشباه بجد، استخدم التسجيل اليدوي لواحد منهم.</div><button class="btn" id="o">حسنًا</button>',(bg,c)=>bg.querySelector('#o').onclick=c)}
+   got.push(Array.from(r.descriptor,x=>+x.toFixed(4)));last=Date.now();cam.oval('#34c759');setTimeout(()=>cam.oval('rgba(255,255,255,.7)'),300);
+   if(r.detection.score>bestS){bestS=r.detection.score;best=await snap(cam.video)}
+   cam.say('لقطة '+got.length+' من 5','حرّك وجهك قليلًا');
+   if(got.length>=5){cam.say('جاري الحفظ…','');const ph=await upPhoto(best,'e');cam.stop();
+    try{await api('/rest/v1/att_employees?id=eq.'+e.id,{method:'PATCH',auth:true,body:{face:{d:got,v:1},photo:ph||e.photo||null}});toast('تم حفظ وجه '+e.name);await loadBase();if(after)after()}catch(_){toast('تعذر الحفظ')}return}}
+  else if(!r)cam.say('انظر إلى الكاميرا مباشرة','لا يظهر وجه واضح. حسّن الإضاءة.');
+  setTimeout(loop,150)};
+ loop()}
+/* ---- month calendar (manager) ---- */
+function monthSheet(e){
+ const t=today();let ym=t.slice(0,7);
+ const bg=sheet('');
+ const draw=async()=>{const [y,m]=ym.split('-').map(Number);const last=new Date(Date.UTC(y,m,0)).getUTCDate();const from=ym+'-01',to=ym+'-'+String(last).padStart(2,'0');
+  bg.querySelector('.sheet').innerHTML='<div class="empty">جاري التحميل…</div>';
+  let rows=[];try{rows=(await rpc('att_report',{p_from:from,p_to:to,p_branch:null},true)||[]).filter(p=>p.employee_id===e.id)}catch(_){}
+  const by={};rows.forEach(p=>{(by[p.day]=by[p.day]||[]).push(p)});
+  let days=0,tot=0,inc=0;const cells=[];
+  const first=new Date(Date.UTC(y,m-1,1)).getUTCDay();for(let i=0;i<first;i++)cells.push('<i></i>');
+  for(let d=1;d<=last;d++){const ds=ym+'-'+String(d).padStart(2,'0');const ps=(by[ds]||[]).slice().sort((a,b)=>a.at<b.at?-1:1);let cls='',ic='';
+   if(ps.length){let open=null,h=0,pairs=0;ps.forEach(p=>{if(p.kind==='in')open=p;else if(open){h+=(new Date(p.at)-new Date(open.at))/36e5;pairs++;open=null}});
+    if(pairs&&!open){cls='ok';ic='✓';days++;tot+=h}else{cls='warn';ic='!';inc++;if(pairs){tot+=h}}}
+   else if(ds<t){cls='no';ic='–'}
+   cells.push('<b class="cd '+cls+(ds===t?' td':'')+'"><span>'+d+'</span><em>'+ic+'</em></b>')}
+  const mn=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));
+  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3><div class="sub">ملخص الحضور الشهري</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats"><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st b"><b>'+(Math.round(tot*10)/10)+'</b><span>ساعات</span></div><div class="st o"><b>'+inc+'</b><span>ناقصة</span></div></div><div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ حضور وانصراف · ! تسجيل ناقص · – بدون تسجيل (قد يكون إجازة)</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';
+  bg.querySelector('#cl').onclick=bg.close;
+  const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
+ draw()}
+
 function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
