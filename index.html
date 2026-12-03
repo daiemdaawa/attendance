@@ -86,7 +86,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .info{background:#fff;border-radius:14px;padding:6px 16px;margin-bottom:14px}.info h4{margin:12px 0 0;font-size:16px}
 .err{color:var(--rd);font-size:14px;min-height:20px;margin-top:8px;text-align:center}
 .sectl{font-size:13px;color:var(--mut);margin:18px 6px 8px}
-@media print{.top,.tabs,.noprint{display:none!important}.wrap{padding:0}body{background:#fff}}
+#printrep{display:none}
+@media print{.top,.tabs,.noprint{display:none!important}.wrap{padding:0}body{background:#fff}body.prep #app{display:none!important}body.prep #printrep{display:block!important}#printrep{direction:rtl}#printrep table{width:100%;border-collapse:collapse;margin:6px 0 14px}#printrep th{background:#007aff;color:#fff;padding:5px;border:1px solid #999;font-size:12px}#printrep td{padding:4px;border:1px solid #bbb;font-size:12px;text-align:center}#printrep tr.tot td{font-weight:700;background:#eaf2ff}#printrep h2{font-size:18px;margin:4px 0;text-align:center}#printrep h3{font-size:15px;margin:12px 0 4px;color:#0056b3}#printrep .psub,#printrep .pfoot{color:#666;font-size:12px;text-align:center;margin:4px 0}}
 .scanbtn{width:100%;border:0;border-radius:22px;padding:18px 20px;margin:0 0 12px;display:flex;align-items:center;gap:14px;color:#fff;font:inherit;font-size:20px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#2f8cff,#0a5fd8);box-shadow:0 8px 22px rgba(0,122,255,.32);text-align:right}
 .scanbtn span{display:block}.scanbtn small{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:2px}
 .orl{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:4px 0 10px}.orl i{flex:1;height:1px;background:var(--ln)}
@@ -142,4 +143,4 @@ label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .brand .co{font-size:34px;font-weight:800;line-height:1.15;letter-spacing:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.18)}
 .top h1{font-size:16px;font-weight:600;color:rgba(255,255,255,.93);margin:3px 0 0;letter-spacing:0}
 </style></head><body><div class="splash" id="ps" style="z-index:60"><img src="logo.jpg" alt=""><div class="sp1" id="sg"></div><div class="sp2">صناع السعادة</div></div><script>(function(){if(sessionStorage.getItem("att_sp")){var o=document.getElementById("ps");if(o)o.remove();return}var h=+new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hour12:false,timeZone:"Africa/Cairo"}).format(new Date())%24;document.getElementById("sg").textContent=(h<12?"صباح الخير":"مساء الخير")+"، أهلًا بك"})()</script><div id="app"></div>
-<script src="config.js?v=28"></script><script src="app.js?v=28"></script></body></html>
+<script src="config.js?v=29"></script><script src="app.js?v=29"></script></body></html>
