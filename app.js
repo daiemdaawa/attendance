@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=24;
+const APPV=25;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -214,7 +214,7 @@ function mLogin(msg,bad){
 async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id)}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
- const T=RO()?[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['emp','الموظفين']]:[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['set','الإعدادات']];if(RO()&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
+ const T=RO()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]:[['home','الرئيسية'],['sum','الملخص'],['set','الإعدادات']];if(M.tab==='rep')M.tab='home';if(RO()&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
   document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات'}[M.tab];
@@ -235,7 +235,7 @@ async function homeView(){
  const nowIn=e=>last.get(e.id)==='in',did=e=>seen.has(e.id);
  const tot=act.length,now=act.filter(nowIn).length,day=act.filter(did).length;
  body.innerHTML='<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div><div class="sum"><div class="big1"><b>'+tot+'</b><span>قوة الشركة (عدد الموظفين)</span></div><div><b style="color:var(--gr2)">'+now+'</b><span>حاضرون الآن</span></div><div><b>'+day+'</b><span>حضروا اليوم</span></div><div><b style="color:var(--rd)">'+(tot-day)+'</b><span>لم يسجلوا اليوم</span></div></div><div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="grp">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="gr" data-b="'+b.id+'"><span class="nm">'+esc(b.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">قوة الفرع '+be.length+'</span></span><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span><span class="chev">›</span></button>'}).join('')+'</div>';
- body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{M.rp.from=M.rp.to=today();M.rp.q='t';M.rp.branch=x.dataset.b;M.tab='rep';mShell()});reqBanner(body)}
+ body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body)}
 async function reqBanner(body){let q=[];try{q=await api('/rest/v1/att_leave_requests?status=eq.pending&select=id,employee_id,day&order=day',{auth:true})||[]}catch(_){return}
  if(!q.length)return;const d=document.createElement('button');d.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-radius:18px;padding:16px 18px;margin-bottom:14px;background:#fff0dc;color:#d9730d;font:inherit;font-size:17px;font-weight:700;cursor:pointer';
  d.innerHTML='<span>طلبات إجازة جديدة</span><span style="background:#ff9500;color:#fff;border-radius:999px;min-width:30px;padding:2px 10px;text-align:center">'+q.length+'</span>';body.insertBefore(d,body.firstChild);d.onclick=()=>reqSheet(q)}
@@ -326,19 +326,20 @@ async function sumView(){
  let p;try{p=await rpc('att_report',{p_from:addDays(s.from,-1),p_to:addDays(s.to,1),p_branch:s.branch?+s.branch:null},true)||[]}catch(_){document.getElementById('sres').innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}
  const sv=[M.rp,M.punches,M.rows];M.rp={from:s.from,to:s.to,branch:s.branch};M.punches=p;buildRows();const rows=M.rows.slice();[M.rp,M.punches,M.rows]=sv;
  s.rows=rows;const agg=new Map();
- emps.filter(e=>!s.emp||e.id===s.emp).forEach(e=>agg.set(e.id,{e,days:0,h:0,req:0,n:0}));
- rows.forEach(w=>{if(!w.ps.length)return;let a=agg.get(w.eid);if(!a){if(s.emp)return;const e=M.emps.find(x=>x.id===w.eid)||{id:w.eid,name:w.name,branch_id:w.bid};a={e,days:0,h:0,req:0,n:0};agg.set(w.eid,a)}a.n++;if(w.pairs){a.days++;a.h+=w.hours;a.req+=w.req}});
+ emps.filter(e=>!s.emp||e.id===s.emp).forEach(e=>agg.set(e.id,{e,days:0,h:0,req:0,n:0,lm:0,ln:0}));
+ rows.forEach(w=>{if(!w.ps.length)return;let a=agg.get(w.eid);if(!a){if(s.emp)return;const e=M.emps.find(x=>x.id===w.eid)||{id:w.eid,name:w.name,branch_id:w.bid};a={e,days:0,h:0,req:0,n:0,lm:0,ln:0};agg.set(w.eid,a)}a.n++;if(w.pairs){a.days++;a.h+=w.hours;a.req+=w.req}if(w.late){a.lm+=w.late;a.ln++}});
  M.lv&&M.lv.forEach((k,key)=>{if(k!=='absent')return;const [d,id]=key.split('|');if(d<s.from||d>s.to)return;const a=agg.get(id);if(!a||rows.some(w=>w.eid===id&&w.day===d&&w.pairs))return;a.req+=(+a.e.req_hours||0)});
  const list=[...agg.values()].filter(a=>a.e.active!==false||a.n).sort((a,b)=>{const sb=id=>(M.branches.find(x=>x.id===id)||{sort:99}).sort;return sb(a.e.branch_id)-sb(b.e.branch_id)||a.e.name.localeCompare(b.e.name,'ar')});
  const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
+ const tlm=list.reduce((x,a)=>x+a.lm,0),tln=list.reduce((x,a)=>x+a.ln,0);
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div></div><button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
- h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · '+a.days+' يوم</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
+ let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div>'+(tlm?'<div style="background:#fff0dc"><b style="color:#d9730d">'+tlm+'</b><span>دقيقة تأخير ('+tln+' يوم)</span></div>':'')+'</div><button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
+ h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · '+a.days+' يوم'+(a.lm?' · تأخير '+a.lm+' د':'')+'</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const dl=(eid,nm)=>{const rs=rows.filter(w=>w.ps.length&&(!eid||w.eid===eid));if(!rs.length){toast('لا توجد تسجيلات في هذه الفترة');return}exportXlsx(rs,s,nm?'attendance-'+nm.replace(/\s+/g,'_'):'attendance-all')};
  document.getElementById('xa').onclick=()=>dl(s.emp,null);
  R.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=agg.get(b.dataset.e),e=a.e;const rs=rows.filter(w=>w.eid===e.id&&w.ps.length);
-  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div></div>'+(rs.length?'<div class="grp">'+rs.map(w=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><bdi>'+w.day+'</bdi><span style="flex:1"></span><span class="t">'+(w.fin?tm(w.fin):'—')+' ← '+(w.lout?tm(w.lout):'—')+'</span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span></div>').join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+'<button class="btn" id="xe">تحميل Excel لـ '+esc(e.name)+'</button><button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
+  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div>'+(a.lm?'<div class="st" style="background:#fff0dc;color:#d9730d"><b>'+a.lm+'</b><span>دقيقة تأخير ('+a.ln+' يوم)</span></div>':'')+'</div>'+(rs.length?'<div class="grp">'+rs.map(w=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><bdi>'+w.day+'</bdi><span style="flex:1"></span><span class="t">'+(w.fin?tm(w.fin):'—')+' ← '+(w.lout?tm(w.lout):'—')+'</span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span></div>').join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+'<button class="btn" id="xe">تحميل Excel لـ '+esc(e.name)+'</button><button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
   bg.querySelector('#cl').onclick=bg.close;bg.querySelector('#xe').onclick=()=>dl(e.id,e.name)})}
 
 /* ---- auto-delete punch photos older than 90 days (owner, once a day; records and hours stay) ---- */
@@ -460,15 +461,15 @@ function exportXlsx(RWS,RR,FN){
  const byE=new Map();(RWS||M.rows).filter(w=>w.ps.length).forEach(w=>{if(!byE.has(w.eid))byE.set(w.eid,[]);byE.get(w.eid).push(w)});
  const sheets=[];const used=new Set();
  const nm=n=>{let b=String(n).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28)||'موظف',x=b,k=2;while(used.has(x)){x=b.slice(0,26)+' '+k++}used.add(x);return x};
- const sumRows=[row(['الموظف','الفرع الأساسي','أيام العمل','إجمالي الساعات','الساعات المطلوبة','الفرق (زيادة/نقص)'],0,1)];let si=1;
+ const sumRows=[row(['الموظف','الفرع الأساسي','أيام العمل','إجمالي الساعات','الساعات المطلوبة','الفرق (زيادة/نقص)','دقائق التأخير','أيام التأخير'],0,1)];let si=1;
  const empSheets=[];
- byE.forEach((ws,eid)=>{const e=M.emps.find(x=>x.id===eid)||{};const name=ws[0].name;const rows=[row(['التاريخ','فرع التسجيل','حضور','انصراف','ساعات العمل','المطلوب','الفرق','ملاحظات'],0,1)];let th=0,tr=0,days=0;
-  ws.forEach((w,i)=>{const ob=w.ps.find(p=>p.branch_id!==w.bid);const bn=bName((w.ps[0]||{}).branch_id);const closed=w.pairs>0;if(closed){th+=w.hours;tr+=w.req;days++}
-   rows.push(row([w.day,bn,w.fin?tm(w.fin):'',w.lout?tm(w.lout):'',closed?Math.round(w.hours*100)/100:'',w.req,closed?Math.round((w.hours-w.req)*100)/100:'',w.flags.join(' | ')],i+1))});
-  rows.push(row(['الإجمالي','','','',Math.round(th*100)/100,Math.round(tr*100)/100,Math.round((th-tr)*100)/100,days+' يوم'],ws.length+1,3));
-  sumRows.push(row([name,bName(e.branch_id||ws[0].bid),days,Math.round(th*100)/100,Math.round(tr*100)/100,Math.round((th-tr)*100)/100],si++));
-  empSheets.push([nm(name),wsx(rows,[13,18,11,11,13,11,11,40])])});
- sheets.push([nm('ملخص'),wsx(sumRows,[26,18,12,16,16,18])]);empSheets.forEach(x=>sheets.push(x));
+ byE.forEach((ws,eid)=>{const e=M.emps.find(x=>x.id===eid)||{};const name=ws[0].name;const rows=[row(['التاريخ','فرع التسجيل','حضور','انصراف','ساعات العمل','المطلوب','الفرق','تأخير (دقيقة)','ملاحظات'],0,1)];let th=0,tr=0,days=0,lm=0,ln=0;
+  ws.forEach((w,i)=>{const ob=w.ps.find(p=>p.branch_id!==w.bid);const bn=bName((w.ps[0]||{}).branch_id);const closed=w.pairs>0;if(closed){th+=w.hours;tr+=w.req;days++}if(w.late){lm+=w.late;ln++}
+   rows.push(row([w.day,bn,w.fin?tm(w.fin):'',w.lout?tm(w.lout):'',closed?Math.round(w.hours*100)/100:'',w.req,closed?Math.round((w.hours-w.req)*100)/100:'',w.late||'',w.flags.join(' | ')],i+1))});
+  rows.push(row(['الإجمالي','','','',Math.round(th*100)/100,Math.round(tr*100)/100,Math.round((th-tr)*100)/100,lm||'',days+' يوم'+(ln?' · تأخير '+ln+' يوم':'')],ws.length+1,3));
+  sumRows.push(row([name,bName(e.branch_id||ws[0].bid),days,Math.round(th*100)/100,Math.round(tr*100)/100,Math.round((th-tr)*100)/100,lm,ln],si++));
+  empSheets.push([nm(name),wsx(rows,[13,18,11,11,13,11,11,13,40])])});
+ sheets.push([nm('ملخص'),wsx(sumRows,[26,18,12,16,16,18,14,12])]);empSheets.forEach(x=>sheets.push(x));
  const n=sheets.length;
  const files=[
  ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
@@ -516,7 +517,7 @@ async function faceScan(){
  if(!cam.alive)return;
  if(!faces||!faces.length){cam.stop();return toast('لا توجد وجوه مسجلة بعد. المدير يسجل الوجوه من شاشة الموظفين.')}
  const list=faces.filter(f=>f.face&&f.face.d&&f.face.d.length);
- let loc=getLoc(9000),cand=null,streak=0,t0=Date.now(),blinkSeen=false,maxE=0,minE=9,tBlink=0,phase='find',stop=false;
+ let loc=getLoc(9000),cand=null,streak=0,t0=Date.now(),blinkSeen=false,maxE=0,minE=9,tM=0,tBlink=0,phase='find',stop=false;
  cam.onclose=()=>{stop=true};cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
  const MATCH=.5,MARGIN=.07;
  const loop=async()=>{if(stop||!cam.alive)return;
@@ -530,13 +531,13 @@ async function faceScan(){
   if(!ok){cand=null;streak=0;maxE=0;minE=9;cam.oval('#ff9f0a');cam.say('جاري التعرف…','ثبّت وجهك وحاول تكون الإضاءة على وشك');
    if(Date.now()-t0>25000){cam.stop();return noMatch(b1&&b1.dd<.6?'وجه مشابه لأكتر من شخص أو غير واضح':'الوجه غير مسجل')}return setTimeout(loop,200)}
   if(cand&&cand.f.id===b1.f.id)streak++;else{cand=b1;streak=1;maxE=0;minE=9;blinkSeen=false}
-  if(streak>=3){const e=ear(r.landmarks.positions);maxE=Math.max(maxE,e);minE=Math.min(minE,e);
-   if(!blinkSeen&&maxE>.2&&minE<maxE*.68&&e>minE*1.18)blinkSeen=true;
+  if(streak>=3){const e=ear(r.landmarks.positions);maxE=Math.max(maxE,e);minE=Math.min(minE,e);if(!tM)tM=Date.now();
+   if(!blinkSeen&&maxE>.17&&minE<maxE*.74&&e>minE*1.1)blinkSeen=true;
    cam.oval('#34c759');
-   if(blinkSeen){const b=await snap(cam.video);cam.stop();return matched(cand.f,b,loc)}
-   cam.say('أهلًا '+cand.f.name.split(' ')[0],'ارمش بعينك مرة واحدة للتأكيد','#9be7ad');
+   if(blinkSeen||Date.now()-tM>2200){cam.say('بيسجل…','','#9be7ad');const b=await snap(cam.video);cam.stop();return matched(cand.f,b,loc)}
+   cam.say('اتطابق ✓ '+cand.f.name.split(' ')[0],'ارمش بعينك أو ثبّت وجهك لحظة','#9be7ad');
    if(Date.now()-t0>40000){cam.stop();return noMatch('لم يتم التأكد من الرمش')}}
-  else cam.say('جاري التعرف…','ثبّت وجهك');
+  else cam.say('بيقرا الوجه…','ثبّت وجهك');
   setTimeout(loop,120)};
  loop()}
 function verFail(why,id){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التسجيل</h3><div class="sub">'+esc(why)+'<br>التسجيل لازم يتم بعد التعرف على وجهك.</div>'+(id?'<button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div>':'')+'<button class="btn gh" id="a2">إغلاق</button>',(bg,close)=>{const a1=bg.querySelector('#a1');if(a1)a1.onclick=()=>{close();verifyThen(id)};bg.querySelector('#a2').onclick=close})}
@@ -560,7 +561,7 @@ async function verifyThen(id,mode){
  if(!cam.alive)return;
  const list=(faces||[]).filter(f=>f.face&&f.face.d&&f.face.d.length);
  if(!list.some(f=>f.id===id)){cam.stop();return verFail('وجهك غير مسجل. المدير يسجل الوجه من شاشة الموظفين.',null)}
- let loc=getLoc(9000),cand=0,streak=0,t0=Date.now(),blinkSeen=false,maxE=0,minE=9,stop=false;
+ let loc=getLoc(9000),cand=0,streak=0,t0=Date.now(),blinkSeen=false,maxE=0,minE=9,tM=0,stop=false;
  cam.onclose=()=>{stop=true};cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
  const MATCH=.5,MARGIN=.07;
  const loop=async()=>{if(stop||!cam.alive)return;
@@ -574,13 +575,13 @@ async function verifyThen(id,mode){
   if(!ok){streak=0;maxE=0;minE=9;blinkSeen=false;cam.oval('#ff9f0a');cam.say('جاري التعرف…','ثبّت وجهك وخلي الإضاءة على وشك');
    if(Date.now()-t0>25000){cam.stop();return verFail(b1&&b1.f.id!==id&&b1.dd<MATCH?'الوجه ده مش وجه '+e.name:'الوجه غير مطابق',id)}return setTimeout(loop,200)}
   streak++;
-  if(streak>=3){const ee=ear(r.landmarks.positions);maxE=Math.max(maxE,ee);minE=Math.min(minE,ee);
-   if(!blinkSeen&&maxE>.2&&minE<maxE*.68&&ee>minE*1.18)blinkSeen=true;
+  if(streak>=3){const ee=ear(r.landmarks.positions);maxE=Math.max(maxE,ee);minE=Math.min(minE,ee);if(!tM)tM=Date.now();
+   if(!blinkSeen&&maxE>.17&&minE<maxE*.74&&ee>minE*1.1)blinkSeen=true;
    cam.oval('#34c759');
-   if(blinkSeen){const b=await snap(cam.video);cam.stop();return mode==='leave'?leaveReq(id):empSheet(id,null,{blob:b})}
-   cam.say('أهلًا '+e.name.split(' ')[0],'ارمش بعينك مرة واحدة للتأكيد','#9be7ad');
+   if(blinkSeen||Date.now()-tM>2200){cam.say('بيسجل…','','#9be7ad');const b=await snap(cam.video);cam.stop();return mode==='leave'?leaveReq(id):empSheet(id,null,{blob:b})}
+   cam.say('اتطابق ✓ '+e.name.split(' ')[0],'ارمش بعينك أو ثبّت وجهك لحظة','#9be7ad');
    if(Date.now()-t0>40000){cam.stop();return verFail('لم يتم التأكد من الرمش',id)}}
-  else cam.say('جاري التعرف…','ثبّت وجهك');
+  else cam.say('بيقرا الوجه…','ثبّت وجهك');
   setTimeout(loop,120)};
  loop()}
 function noMatch(why){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التعرف</h3><div class="sub">'+esc(why)+'<br>التسجيل لازم يتم بالتعرف على الوجه.</div><button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div><button class="btn gh" id="a2">إغلاق</button>',(bg,close)=>{bg.querySelector('#a1').onclick=()=>{close();faceScan()};bg.querySelector('#a2').onclick=close})}
