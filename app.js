@@ -380,3 +380,11 @@ window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 route();
 })();
+
+/* auto-update: bypass HTTP cache and old service worker caches */
+const APPV=5;
+(function(){if(!('fetch' in window))return;
+ fetch('./index.html?c='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(async t=>{const m=t.match(/app\.js\?v=(\d+)/);
+  if(m&&+m[1]>APPV){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(g=>g.unregister()))}catch(_){}
+   if(!sessionStorage.getItem('att_upd')){sessionStorage.setItem('att_upd','1');location.replace(location.pathname+'?u='+Date.now()+location.hash)}}}).catch(()=>{});
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('att_cc')){sessionStorage.setItem('att_cc','1');location.reload()}})})();
