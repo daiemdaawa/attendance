@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=10;
+const APPV=11;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -122,7 +122,7 @@ async function manager(){
  try{await ensureTok();ROLE=await rpc('att_my_role',{},true);if(typeof ROLE!=='string')ROLE=null;const ok=!!ROLE;if(!ok){return mLogin('هذا الحساب غير مصرح له بدخول المدير',true)}}
  catch(e){if(e.status===401||e.status===400){AUTH=null;LS.del('att_auth');return mLogin()}$app.innerHTML='<div class="wrap"><div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" onclick="location.reload()">إعادة المحاولة</button></div></div>';return}
  if(!M.rp.from){M.rp.from=M.rp.to=today()}
- await loadBase();mShell()}
+ await loadBase();mShell();pruneOld()}
 function mLogin(msg,bad){
  if(bad){AUTH=null;LS.del('att_auth')}
  $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/">رجوع لشاشة الفرع</a></div></div>';
@@ -212,7 +212,7 @@ function manualForm(bg,w,kind){if(RO())return;
    try{await rpc('att_add_punch',{p_employee:w.eid,p_day:w.day,p_time:t,p_kind:kind},true);bg.close();toast('تمت الإضافة');repView()}catch(_){bg.querySelector('#me').textContent='تعذر الحفظ'}}};
  dr()}
 function rowSheet(w){
- const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap">'+(p.photo?'<a href="'+PH_URL(p.photo)+'" target="_blank" rel="noopener"><img class="pthumb" src="'+PH_URL(p.photo)+'"></a>':'')+'<span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
+ const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap">'+(p.photo&&p.photo.length>3?'<a href="'+PH_URL(p.photo)+'" target="_blank" rel="noopener"><img class="pthumb" src="'+PH_URL(p.photo)+'"></a>':'')+'<span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
   bg.querySelector('#cl').onclick=bg.close;
   bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('حذف هذا التسجيل؟ لا يمكن التراجع.','حذف'))return;try{await api('/rest/v1/att_punches?id=eq.'+b.dataset.d,{method:'DELETE',auth:true});toast('تم الحذف');bg.close();await repView()}catch(_){toast('تعذر الحذف')}});
   if(RO()){bg.querySelectorAll('[data-d]').forEach(x=>x.remove());const am=bg.querySelector('#am');if(am)am.remove();return}bg.querySelector('#am').onclick=()=>manualForm(bg,w,'in')};
@@ -246,6 +246,19 @@ async function sumView(){
  R.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=agg.get(b.dataset.e),e=a.e;const rs=rows.filter(w=>w.eid===e.id&&w.ps.length);
   const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div></div>'+(rs.length?'<div class="grp">'+rs.map(w=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><bdi>'+w.day+'</bdi><span style="flex:1"></span><span class="t">'+(w.fin?tm(w.fin):'—')+' ← '+(w.lout?tm(w.lout):'—')+'</span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span></div>').join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+'<button class="btn" id="xe">تحميل Excel لـ '+esc(e.name)+'</button><button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
   bg.querySelector('#cl').onclick=bg.close;bg.querySelector('#xe').onclick=()=>dl(e.id,e.name)})}
+
+/* ---- auto-delete punch photos older than 90 days (owner, once a day; records and hours stay) ---- */
+async function pruneOld(force){
+ if(RO())return 'ro';if(!force&&Date.now()-(+LS.get('att_prune')||0)<864e5)return 'skip';LS.set('att_prune',Date.now());let n=0;
+ try{const cut=new Date(Date.now()-90*864e5).toISOString();
+  for(let i=0;i<5;i++){
+   const rows=(await api('/rest/v1/att_punches?select=id,photo&at=lt.'+cut+'&or=(photo.like.f_*,photo.like.m_*)&limit=200',{auth:true}))||[];
+   const todo=rows.filter(r=>r.photo&&r.photo.length>3&&/^[fm]_/.test(r.photo));if(!todo.length)break;
+   await api('/storage/v1/object/att-photos',{method:'DELETE',auth:true,body:{prefixes:todo.map(r=>r.photo)}});
+   for(const k of ['f','m']){const ids=todo.filter(r=>r.photo[0]===k).map(r=>r.id);if(ids.length)await api('/rest/v1/att_punches?id=in.('+ids.join(',')+')',{method:'PATCH',auth:true,body:{photo:k}})}
+   n+=todo.length;if(todo.length<200)break}
+ }catch(e){LS.del('att_prune');return 'err '+e.message}
+ return 'deleted '+n}
 /* ---- employees ---- */
 function empView(){const body=document.getElementById('body');
  const list=M.emps.filter(e=>String(e.branch_id)===M.eb);
