@@ -14,7 +14,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=6;
+const APPV=7;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -183,9 +183,10 @@ function drawRep(){const r=M.rp,res=document.getElementById('res');if(!res)retur
  let h='<div class="sum" style="margin-top:14px"><div><b>'+pres+'</b><span>'+(multi?'أيام عمل مسجلة':'سجلوا')+'</span></div>'+(multi?'<div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div>':'<div><b>'+abs+'</b><span>لم يسجلوا</span></div>')+'</div>';
  h+='<div class="row noprint" style="margin-bottom:14px"><button class="btn sm gh" id="xl">تصدير Excel</button><button class="btn sm gh" id="pr">طباعة / PDF</button></div>';
  if(!M.rows.length)h+='<div class="empty">لا توجد تسجيلات في هذه الفترة</div>';
- else h+='<div class="tbl"><div class="tr th" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span>الموظف</span><span>حضور</span><span>انصراف</span><span>الساعات</span></div>'+M.rows.map((w,i)=>'<div class="tr" data-i="'+i+'" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span class="n">'+esc(w.name)+'<span class="b">'+esc(bName(w.bid))+(multi?' · <bdi>'+w.day+'</bdi>':'')+'</span>'+(w.flags.length?'<span class="b" style="color:var(--rd)">'+esc(w.flags.join(' · '))+'</span>':'')+'</span><span class="t in '+(w.fin?'':'no')+'">'+(w.fin?tm(w.fin):'—')+'</span><span class="t out '+(w.lout?'':'no')+'">'+(w.lout?tm(w.lout):'—')+'</span><span class="t '+(w.pairs?'':'no')+'">'+(w.pairs?hm(w.hours)+'<span class="b" style="color:'+(w.diff<0?'var(--rd)':'var(--gr2)')+'">'+sg(w.diff)+'</span>':'—')+'</span></div>').join('')+'</div>';
+ else h+='<div class="tbl"><div class="tr th" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span>الموظف</span><span>حضور</span><span>انصراف</span><span>الساعات</span></div>'+M.rows.map((w,i)=>'<div class="tr" data-i="'+i+'" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span class="n">'+esc(w.name)+'<span class="b">'+esc(bName(w.bid))+(multi?' · <bdi>'+w.day+'</bdi>':'')+'</span>'+(w.flags.length?'<span class="b" style="color:var(--rd)">'+esc(w.flags.join(' · '))+'</span>':'')+'</span><span class="t in '+(w.fin?'':'no')+'">'+(w.fin?tm(w.fin):'<span class="addc" data-a="in">＋ حضور</span>')+'</span><span class="t out '+(w.lout?'':'no')+'">'+(w.lout?tm(w.lout):'<span class="addc" data-a="out">＋ انصراف</span>')+'</span><span class="t '+(w.pairs?'':'no')+'">'+(w.pairs?hm(w.hours)+'<span class="b" style="color:'+(w.diff<0?'var(--rd)':'var(--gr2)')+'">'+sg(w.diff)+'</span>':'—')+'</span></div>').join('')+'</div>';
  res.innerHTML=h;
  res.querySelectorAll('.tr[data-i]').forEach(t=>t.onclick=()=>rowSheet(M.rows[+t.dataset.i]));
+ res.querySelectorAll('.addc').forEach(c=>c.onclick=e=>{e.stopPropagation();const w=M.rows[+c.closest('.tr').dataset.i];const bg=sheet('');manualForm(bg,w,c.dataset.a)});
  const x=document.getElementById('xl');if(x)x.onclick=exportXlsx;const p=document.getElementById('pr');if(p)p.onclick=()=>window.print()}
 function phTxt(p){return !p.photo?'<span class="pill out">بدون صورة</span>':p.photo[0]==='f'?'<span class="pill in">تعرّف بالوجه</span>':'<span class="pill">يدوي بصورة</span>'}
 function flagTxt(p){const b=M.branches.find(x=>x.id===p.branch_id)||{};if(p.flag!=='manual'&&p.photo!==undefined)return phTxt(p)+flagTxt2(p);return flagTxt2(p)}
@@ -196,13 +197,23 @@ function flagTxt2(p){
  if(p.flag==='out')return'<span class="pill out">خارج الفرع '+p.dist+' م</span>'+a;
  if(p.flag==='ok')return'<span class="pill in">داخل الفرع ('+p.dist+' م)</span>'+a;
  return'<span class="pill">موقع مسجل</span>'+a}
+
+function manualForm(bg,w,kind){
+ const chips=k=>(k==='in'?['07:00','08:00','09:00','10:00']:['17:00','18:00','19:00','20:00','21:00']).map(t=>'<button type="button" class="tq" data-t="'+t+'">'+tm('2026-01-01T'+t+':00+02:00').replace(/^0/,'')+'</button>').join('');
+ const dr=()=>{bg.querySelector('.sheet').innerHTML='<h3>إضافة '+(kind==='in'?'حضور':'انصراف')+' يدوي</h3><div class="sub">'+esc(w.name)+' · <bdi>'+w.day+'</bdi><br>يظهر في التقرير بعلامة "يدوي"</div><div class="seg" id="kd"><button type="button" data-k="in" class="'+(kind==='in'?'on':'')+'">حضور</button><button type="button" data-k="out" class="'+(kind==='out'?'on':'')+'">انصراف</button></div><label>الساعة</label><label class="tpick"><span>اضغط هنا لتحديد الوقت</span><input type="time" id="mt"><b id="tv">--:--</b></label><div class="hint" style="margin:6px 0">أو اختار وقت سريع:</div><div class="tqs">'+chips(kind)+'<button type="button" class="tq" data-t="now">الآن</button></div><div class="err" id="me"></div><button class="btn" id="ms">حفظ</button>';
+  const mt=bg.querySelector('#mt'),tv=bg.querySelector('#tv');
+  const show=()=>{tv.textContent=mt.value?tm('2026-01-01T'+mt.value+':00+02:00'):'--:--';tv.classList.toggle('set',!!mt.value)};
+  mt.oninput=mt.onchange=show;
+  bg.querySelectorAll('.tq').forEach(b=>b.onclick=()=>{if(b.dataset.t==='now'){const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));mt.value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}else mt.value=b.dataset.t;show()});
+  bg.querySelectorAll('#kd button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;const v=mt.value;dr();bg.querySelector('#mt').value=v;bg.querySelector('#mt').dispatchEvent(new Event('input'))});
+  bg.querySelector('#ms').onclick=async()=>{const t=mt.value;if(!t){bg.querySelector('#me').textContent='اضغط على المربع الأزرق واختار الساعة';return}
+   try{await rpc('att_add_punch',{p_employee:w.eid,p_day:w.day,p_time:t,p_kind:kind},true);bg.close();toast('تمت الإضافة');repView()}catch(_){bg.querySelector('#me').textContent='تعذر الحفظ'}}};
+ dr()}
 function rowSheet(w){
  const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap">'+(p.photo?'<a href="'+PH_URL(p.photo)+'" target="_blank" rel="noopener"><img class="pthumb" src="'+PH_URL(p.photo)+'"></a>':'')+'<span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
   bg.querySelector('#cl').onclick=bg.close;
   bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('حذف هذا التسجيل؟ لا يمكن التراجع.','حذف'))return;try{await api('/rest/v1/att_punches?id=eq.'+b.dataset.d,{method:'DELETE',auth:true});toast('تم الحذف');bg.close();await repView()}catch(_){toast('تعذر الحذف')}});
-  bg.querySelector('#am').onclick=()=>{bg.querySelector('.sheet').innerHTML='<h3>تسجيل يدوي</h3><div class="sub">'+esc(w.name)+' · <bdi>'+w.day+'</bdi><br>يظهر في التقرير بعلامة "يدوي"</div><label>النوع</label><select id="mk"><option value="in">حضور</option><option value="out">انصراف</option></select><label>الساعة</label><input type="time" id="mt"><div class="err" id="me"></div><button class="btn" id="ms">حفظ</button>';
-   bg.querySelector('#ms').onclick=async()=>{const t=bg.querySelector('#mt').value;if(!t){bg.querySelector('#me').textContent='اختر الساعة';return}
-    try{await rpc('att_add_punch',{p_employee:w.eid,p_day:w.day,p_time:t,p_kind:bg.querySelector('#mk').value},true);bg.close();toast('تمت الإضافة');repView()}catch(_){bg.querySelector('#me').textContent='تعذر الحفظ'}}}};
+  bg.querySelector('#am').onclick=()=>manualForm(bg,w,'in')};
  const bg=sheet('');draw(bg)}
 /* ---- employees ---- */
 function empView(){const body=document.getElementById('body');
