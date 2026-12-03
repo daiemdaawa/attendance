@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=29;
+const APPV=30;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -344,7 +344,7 @@ async function sumView(){
  const syncS=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==s.from||ft[1]!==s.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
  const dl=(eid,nm)=>{if(!syncS())return;const rs=rows.filter(w=>w.ps.length&&(!eid||w.eid===eid));if(!rs.length){toast('لا توجد تسجيلات في هذه الفترة');return}exportXlsx(rs,s,nm?'attendance-'+nm.replace(/\s+/g,'_'):'attendance-all')};
  const xa=document.getElementById('xa');if(xa)xa.onclick=()=>dl(s.emp,null);
- const mrb=document.getElementById('mr');if(mrb)mrb.onclick=()=>monthSheet();
+ const mrb=document.getElementById('mr');if(mrb)mrb.onclick=()=>monthReportSheet();
  R.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=agg.get(b.dataset.e),e=a.e;const rs=rows.filter(w=>w.eid===e.id&&w.ps.length);
   const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div>'+(a.lm?'<div class="st" style="background:#fff0dc;color:#d9730d"><b>'+a.lm+'</b><span>دقيقة تأخير ('+a.ln+' يوم)</span></div>':'')+'</div>'+(rs.length?'<div class="grp">'+rs.map(w=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><bdi>'+w.day+'</bdi><span style="flex:1"></span><span class="t">'+(w.fin?tm(w.fin):'—')+' ← '+(w.lout?tm(w.lout):'—')+'</span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span></div>').join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn" id="xe">تحميل Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
   bg.querySelector('#cl').onclick=bg.close;const xe=bg.querySelector('#xe');if(xe)xe.onclick=()=>dl(e.id,e.name)})}
@@ -464,7 +464,7 @@ function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
  let cs=0;cd.forEach(x=>cs+=x.length);
  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
  return new Blob([...parts,...cd,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-function monthSheet(){const s=M.sm;const def=(s.from||today()).slice(0,7);
+function monthReportSheet(){const s=M.sm;const def=(s.from||today()).slice(0,7);
  sheet('<h3>تقرير شهري</h3><div class="sub">نفس قالب التصدير المعتاد، بيانات شهر كامل</div><label>الشهر</label><input type="month" id="mm" value="'+def+'"><label>الفرع</label><select id="mbr"><option value="">كل الفروع</option>'+M.branches.map(b=>'<option value="'+b.id+'"'+(String(b.id)===s.branch?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select><div class="err" id="mer"></div><button class="btn" id="mx">تحميل Excel</button><button class="btn" id="mp" style="margin-top:8px">تحميل PDF</button><button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>',(bg,close)=>{
  bg.querySelector('#cl').onclick=close;
  const go=async(kind)=>{const mm=bg.querySelector('#mm').value,er=bg.querySelector('#mer');
