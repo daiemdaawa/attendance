@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=18;
+const APPV=19;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -127,10 +127,10 @@ function drawList(){const l=document.getElementById('list');if(!l)return;const q
  if(!a.length){l.innerHTML='<div class="empty">لا توجد نتائج</div>';return}
  l.innerHTML='<div class="grp">'+a.map(e=>{const k=e.last_kind;const s=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'';
   return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+jobLine(e)+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
- l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>empSheet(b.dataset.id));drawFoot()}
+ l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>verifyThen(b.dataset.id));drawFoot()}
 function drawFoot(){return;const l=document.getElementById('list');if(!l||document.getElementById('vb'))return;const d=document.createElement('div');d.innerHTML='<button class="btn gh" id="vb">موظف من فرع آخر؟ اضغط هنا</button><div class="hint" style="text-align:center">لو انت اتنقلت أو بتشتغل النهاردة في الفرع ده</div>';l.appendChild(d);document.getElementById('vb').onclick=visitorSheet}
 function visitorSheet(){sheet('<h3>موظف من فرع آخر</h3><div class="sub">اكتب اسمك (حرفين على الأقل) وهيظهر لك، اختاره وسجل حضورك على تليفون هذا الفرع</div><input id="vq" placeholder="اكتب اسمك" autocomplete="off"><div id="vr" style="margin-top:12px"></div>',(bg,close)=>{let t=null;const q=bg.querySelector('#vq');q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();const o=bg.querySelector('#vr');if(v.length<2){o.innerHTML='';return}try{const r=await rpc('att_find',{p_code:K.code,p_q:v});o.innerHTML=r&&r.length?'<div class="grp">'+r.map(e=>'<button class="gr" data-i="'+e.id+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">فرع '+esc(e.branch)+'</span></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty" style="padding:16px">لا توجد نتائج</div>';o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=r.find(x=>x.id===b.dataset.i);close();empSheet(e.id,e)})}catch(_){o.innerHTML='<div class="empty" style="padding:16px">لا يوجد اتصال</div>'}},300)}})}
-function empSheet(id,vis){const e=vis||K.emps.find(x=>x.id===id);if(!e)return;const locP=getLoc(8000);
+function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===id);if(!e)return;const locP=getLoc(8000);
  const lk=e.last_kind;
  const sub=vis?'موظف من فرع '+esc(vis.branch)+' · يسجل من تليفون هذا الفرع':lk==='in'?'آخر تسجيل اليوم: حضور الساعة '+tm(e.last_at):lk==='out'?'آخر تسجيل اليوم: انصراف الساعة '+tm(e.last_at):'لم تسجل اليوم بعد';
  const inFirst=lk!=='in';
@@ -139,7 +139,7 @@ function empSheet(id,vis){const e=vis||K.emps.find(x=>x.id===id);if(!e)return;co
  sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div>'+(inFirst?bIn+bOut:bOut+bIn)+(vis?'':'<button class="btn gh" id="my" style="margin-top:4px">ملخصي: ساعاتي مقابل المطلوب</button>')+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
   bg.querySelector('#cx').onclick=close;const my=bg.querySelector('#my');if(my)my.onclick=()=>{close();mySheet(e)};
   bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
-   try{const loc=await locP;const pb=await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,loc:loc,blob:pb,prefix:'m'});
+   try{const loc=await locP;const pb=ver.blob||await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,loc:loc,blob:pb,prefix:'m'});
     if(r&&r.ok&&r.dup){toast('تم تسجيل نفس العملية قبل أقل من دقيقة');close()}
     else if(r&&r.ok){close();if(navigator.vibrate)navigator.vibrate(40);done(r,loc)}
     else{toast('تعذر التسجيل، حدّث الصفحة وحاول مرة أخرى');close();loadEmps()}}
@@ -500,7 +500,41 @@ async function faceScan(){
   else cam.say('جاري التعرف…','ثبّت وجهك');
   setTimeout(loop,120)};
  loop()}
-function noMatch(why){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التعرف</h3><div class="sub">'+esc(why)+'<br>اختار اسمك من القائمة وسجّل يدويًا.</div><button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div><button class="btn gh" id="a2">اختيار الاسم يدويًا</button>',(bg,close)=>{bg.querySelector('#a1').onclick=()=>{close();faceScan()};bg.querySelector('#a2').onclick=close})}
+function verFail(why,id){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التسجيل</h3><div class="sub">'+esc(why)+'<br>التسجيل لازم يتم بعد التعرف على وجهك.</div>'+(id?'<button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div>':'')+'<button class="btn gh" id="a2">إغلاق</button>',(bg,close)=>{const a1=bg.querySelector('#a1');if(a1)a1.onclick=()=>{close();verifyThen(id)};bg.querySelector('#a2').onclick=close})}
+async function verifyThen(id){
+ if(K.busy)return;const e=K.emps.find(x=>x.id===id);if(!e)return;
+ if(!await camPrompt())return;
+ let cam;try{cam=await camOverlay('تأكيد الوجه: '+e.name.split(' ')[0])}catch(x){return toast(camErrTxt(x))}
+ cam.say('جاري تحميل نظام التعرف…','أول مرة بياخد وقت قصير');
+ let faces=null;const fp=rpc('att_faces',{p_code:K.code}).then(r=>{faces=r||[];try{LS.set('att_fc',{code:K.code,r:r||[]})}catch(_){}}).catch(()=>{const c=LS.get('att_fc');if(c&&c.code===K.code)faces=c.r||[]});
+ try{await Promise.all([loadFace(),fp])}catch(x){cam.stop();return verFail('تعذر تحميل نظام التعرف (محتاج إنترنت).',id)}
+ if(!cam.alive)return;
+ const list=(faces||[]).filter(f=>f.face&&f.face.d&&f.face.d.length);
+ if(!list.some(f=>f.id===id)){cam.stop();return verFail('وجهك غير مسجل. المدير يسجل الوجه من شاشة الموظفين.',null)}
+ let loc=getLoc(9000),cand=0,streak=0,t0=Date.now(),blinkSeen=false,maxE=0,minE=9,stop=false;
+ cam.onclose=()=>{stop=true};cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
+ const MATCH=.5,MARGIN=.07;
+ const loop=async()=>{if(stop||!cam.alive)return;
+  let r=null;try{r=await faceapi.detectSingleFace(cam.video,FOPT()).withFaceLandmarks().withFaceDescriptor()}catch(_){}
+  if(stop||!cam.alive)return;await fbk(r);
+  if(!r||r.detection.score<.6){streak=0;maxE=0;minE=9;cam.oval('rgba(255,255,255,.7)');cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
+   if(Date.now()-t0>25000){cam.stop();return verFail('لم يتم رؤية وجه واضح',id)}return setTimeout(loop,200)}
+  if(r.detection.box.width<cam.video.videoWidth*.22){cam.say('اقترب قليلًا','وجهك بعيد');return setTimeout(loop,200)}
+  const ds=list.map(f=>({f,dd:Math.min(...f.face.d.map(x=>dist(x,r.descriptor)))})).sort((a,b)=>a.dd-b.dd);
+  const b1=ds[0],b2=ds[1];const ok=b1&&b1.f.id===id&&b1.dd<MATCH&&(!b2||b2.dd-b1.dd>=MARGIN);
+  if(!ok){streak=0;maxE=0;minE=9;blinkSeen=false;cam.oval('#ff9f0a');cam.say('جاري التعرف…','ثبّت وجهك وخلي الإضاءة على وشك');
+   if(Date.now()-t0>25000){cam.stop();return verFail(b1&&b1.f.id!==id&&b1.dd<MATCH?'الوجه ده مش وجه '+e.name:'الوجه غير مطابق',id)}return setTimeout(loop,200)}
+  streak++;
+  if(streak>=3){const ee=ear(r.landmarks.positions);maxE=Math.max(maxE,ee);minE=Math.min(minE,ee);
+   if(!blinkSeen&&maxE>.2&&minE<maxE*.68&&ee>minE*1.18)blinkSeen=true;
+   cam.oval('#34c759');
+   if(blinkSeen){const b=await snap(cam.video);cam.stop();return empSheet(id,null,{blob:b})}
+   cam.say('أهلًا '+e.name.split(' ')[0],'ارمش بعينك مرة واحدة للتأكيد','#9be7ad');
+   if(Date.now()-t0>40000){cam.stop();return verFail('لم يتم التأكد من الرمش',id)}}
+  else cam.say('جاري التعرف…','ثبّت وجهك');
+  setTimeout(loop,120)};
+ loop()}
+function noMatch(why){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التعرف</h3><div class="sub">'+esc(why)+'<br>التسجيل لازم يتم بالتعرف على الوجه.</div><button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div><button class="btn gh" id="a2">إغلاق</button>',(bg,close)=>{bg.querySelector('#a1').onclick=()=>{close();faceScan()};bg.querySelector('#a2').onclick=close})}
 async function matched(f,blob,locP){
  const full=K.emps.find(x=>x.id===f.id)||{};const lk=full.last_kind;let kind=lk==='in'?'out':'in';
  const lab=k=>k==='in'?'تسجيل حضور':'تسجيل انصراف';
