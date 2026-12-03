@@ -5,7 +5,8 @@ const $app=document.getElementById('app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},set(k,v){localStorage.setItem(k,JSON.stringify(v))},del(k){localStorage.removeItem(k)}};
 const CO='صناع السعادة';
-const LOGO='<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="21" fill="#ffd60a"/><circle cx="25" cy="27" r="2.8" fill="#0a4fc4"/><circle cx="39" cy="27" r="2.8" fill="#0a4fc4"/><path d="M22.5 36c2.4 5.2 6 7.6 9.5 7.6s7.1-2.4 9.5-7.6" stroke="#0a4fc4" stroke-width="3.6" stroke-linecap="round"/><g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"><path d="M32 4.5v4.5M12.5 12.5l3.2 3.2M51.5 12.5l-3.2 3.2M4.5 32H9M55 32h4.5"/></g></svg>';
+const LOGO='<img src="mark.png" alt="">';
+const NAME='حضور وانصراف';
 /* ---------- time ---------- */
 const fT=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit',hour12:true});
 const fD=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
@@ -14,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=7;
+const APPV=8;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -101,7 +102,7 @@ function done(r,loc){const i=r.kind==='in';const col=i?'var(--gr)':'var(--rd)';c
  document.body.appendChild(d);let gone=false;const go=()=>{if(gone)return;gone=true;d.remove();loadEmps()};d.onclick=go;setTimeout(go,3500)}
 function locPrompt(){if(LS.get('att_locdone'))return;sheet('<div class="bigav" style="background:var(--blsoft)">'+'<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'+'</div><h3>تفعيل الموقع</h3><div class="sub" style="line-height:1.8">التطبيق بيسجل مكان التليفون وقت الحضور والانصراف علشان يتأكد إنك في الفرع.<br>بعد ما تضغط الزرار، المتصفح هيسألك. اختار <b>"سماح"</b> (Allow).</div><button class="btn" id="lp">تفعيل الموقع</button><div class="err" id="le"></div><div style="text-align:center"><button class="lnk" id="ls">لاحقًا</button></div>',(bg,close)=>{bg.querySelector('#ls').onclick=close;bg.querySelector('#lp').onclick=async()=>{const p=await getLoc(12000);if(p){LS.set('att_locdone',1);close();toast('تم تفعيل الموقع')}else bg.querySelector('#le').textContent='لم يتم السماح بالموقع. افتح إعدادات الموقع للمتصفح واختار سماح لهذا الموقع ثم حاول مرة أخرى.'}})}
 function linkScreen(){
- $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo">'+LOGO+'</div><h2>'+CO+'</h2><p>الحضور والانصراف</p></div><div class="info"><h4>ربط تليفون الفرع</h4><p class="hint" style="margin:4px 0 10px">اكتب كود الفرع (٨ أرقام). المدير هيعطيك الكود، وبتكتبه مرة واحدة بس على التليفون ده، وبعدها التليفون يفتح على أسماء موظفين فرعك على طول.</p></div><label>كود الفرع</label><input id="cd" inputmode="numeric" autocomplete="off" placeholder="٨ أرقام" style="text-align:center;font-size:24px;letter-spacing:4px"><div class="err" id="er"></div><div style="height:6px"></div><button class="btn" id="go">ربط التليفون بالفرع</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/m">دخول المدير</a></div></div>';
+ $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>'+NAME+'</p></div><div class="info"><h4>ربط تليفون الفرع</h4><p class="hint" style="margin:4px 0 10px">اكتب كود الفرع (٨ أرقام). المدير هيعطيك الكود، وبتكتبه مرة واحدة بس على التليفون ده، وبعدها التليفون يفتح على أسماء موظفين فرعك على طول.</p></div><label>كود الفرع</label><input id="cd" inputmode="numeric" autocomplete="off" placeholder="٨ أرقام" style="text-align:center;font-size:24px;letter-spacing:4px"><div class="err" id="er"></div><div style="height:6px"></div><button class="btn" id="go">ربط التليفون بالفرع</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/m">دخول المدير</a></div></div>';
  const go=async()=>{const v=document.getElementById('cd').value.replace(/[^0-9٠-٩]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const er=document.getElementById('er');
   if(v.length!==8){er.textContent='الكود لازم يكون ٨ أرقام';return}
   try{const r=await rpc('att_open',{p_code:v});if(!r){er.textContent='الكود غير صحيح';return}K.code=v;K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);kiosk();setTimeout(locPrompt,400)}catch(_){er.textContent='لا يوجد اتصال بالإنترنت'}};
@@ -123,7 +124,7 @@ async function manager(){
  await loadBase();mShell()}
 function mLogin(msg,bad){
  if(bad){AUTH=null;LS.del('att_auth')}
- $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo">'+LOGO+'</div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/">رجوع لشاشة الفرع</a></div></div>';
+ $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/">رجوع لشاشة الفرع</a></div></div>';
  const go=async()=>{const er=document.getElementById('er');er.textContent='';const b=document.getElementById('go');b.disabled=true;
   try{const j=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value}});saveAuth(j);manager()}
   catch(e){er.textContent=e.status===400?'البريد أو كلمة المرور غير صحيحة':'تعذر الدخول، تأكد من الاتصال';b.disabled=false}};
@@ -134,7 +135,7 @@ function mShell(){
  const T=[['home','الرئيسية'],['rep','الحضور'],['emp','الموظفين'],['br','الفروع'],['set','الإعدادات']];
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(M.tab===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
-  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'الحضور والانصراف',emp:'الموظفين',br:'الفروع',set:'الإعدادات'}[M.tab];
+  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',emp:'الموظفين',br:'الفروع',set:'الإعدادات'}[M.tab];
  ({home:homeView,rep:repView,emp:empView,br:brView,set:setView})[M.tab]();if(M.tab==='home')addInstallBanner()}
 function setView(){const body=document.getElementById('body');const em=(AUTH&&AUTH.email)||'';
  body.innerHTML='<div class="sectl">التطبيق</div><div class="grp"><button class="gr" id="s1"><span class="av" style="background:var(--blsoft)">⬇</span><span class="nm">تثبيت التطبيق على التليفون<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(isStandalone()?'مثبّت بالفعل ✓':'يظهر على الشاشة الرئيسية')+'</span></span><span class="chev">›</span></button><button class="gr" id="s2"><span class="av" style="background:var(--grsoft)">⟳</span><span class="nm">تحديث التطبيق<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">لو الشكل أو الأرقام مش محدّثة</span></span><span class="chev">›</span></button></div><div class="sectl">الحساب</div><div class="grp"><div class="gr" style="cursor:default"><span class="nm" style="font-size:15px">مسجّل الدخول كـ<span style="display:block;font-size:13px;color:var(--mut);font-weight:400;direction:ltr;text-align:right">'+esc(em)+'</span></span></div></div><div style="height:14px"></div><button class="btn rd" id="s3">تسجيل الخروج</button><div class="hint" style="text-align:center">صناع السعادة · الإصدار '+APPV+'</div>';
@@ -410,10 +411,16 @@ function monthSheet(e){
   const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
  draw()}
 
+
+function splash(){if(sessionStorage.getItem('att_sp'))return;sessionStorage.setItem('att_sp','1');
+ const hr=+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'}).format(new Date())%24;
+ const g=hr<12?'صباح الخير':hr<18?'مساء الخير':'مساء الخير';
+ const d=document.createElement('div');d.className='splash';d.innerHTML='<img src="logo.jpg" alt=""><div class="sp1">'+g+'، أهلًا بك</div><div class="sp2">'+NAME+'</div>';
+ document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),1700);setTimeout(()=>d.remove(),2200);d.onclick=()=>d.remove()}
 function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-route();
+splash();route();
 })();
 
 /* auto-update: bypass HTTP cache and old service worker caches */

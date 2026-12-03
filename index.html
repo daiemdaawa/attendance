@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>صناع السعادة - الحضور والانصراف</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الحضور"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f2f2f7">
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>حضور وانصراف</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="حضور وانصراف"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f2f2f7">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
 <style>
 :root{--bl:#007aff;--bl2:#0a6ae0;--gr:#34c759;--gr2:#248a3d;--rd:#ff3b30;--bg:#f2f2f7;--card:#fff;--tx:#1c1c1e;--mut:#8e8e93;--ln:#e5e5ea;--soft:#f2f2f7;--blsoft:#e8f1ff;--grsoft:#e6f8ec;--rdsoft:#ffebe9}
@@ -9,7 +9,7 @@ body{color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","S
 button,input,select,textarea{font:inherit;color:inherit}
 #app{max-width:760px;margin:0 auto;min-height:100%;position:relative}
 .top{position:sticky;top:0;z-index:5;background:rgba(249,249,251,.88);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding:calc(10px + env(safe-area-inset-top,0px)) 20px 8px;border-bottom:.5px solid rgba(60,60,67,.18);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.top .co{font-size:13px;background:linear-gradient(90deg,#0a4fc4,#2f8cff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700;letter-spacing:.2px}.brand{display:flex;align-items:center;gap:12px}.brand .lg{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#3d98ff,#0a4fc4);display:grid;place-items:center;box-shadow:0 5px 14px rgba(10,79,196,.3);flex:none}.brand .lg svg{width:36px;height:36px}
+.top .co{font-size:13px;background:linear-gradient(90deg,#0a4fc4,#2f8cff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700;letter-spacing:.2px}.brand{display:flex;align-items:center;gap:12px}.brand .lg{width:46px;height:46px;border-radius:14px;background:#000;display:grid;place-items:center;box-shadow:0 5px 14px rgba(0,0,0,.25);flex:none;overflow:hidden}.brand .lg img{width:100%;height:100%;object-fit:cover}
 .top h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.2px}
 .ico{width:34px;height:34px;border-radius:50%;border:0;background:rgba(120,120,128,.14);display:grid;place-items:center;cursor:pointer;color:var(--bl)}
 .wrap{padding:14px 16px calc(100px + env(safe-area-inset-bottom,0px))}
@@ -24,8 +24,8 @@ input:focus,select:focus,textarea:focus{box-shadow:inset 0 0 0 2px var(--bl)}
 label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .hint{font-size:13px;color:var(--mut);line-height:1.7;margin:8px 6px}
 .hero{text-align:center;padding:30px 12px 14px}
-.logo{width:104px;height:104px;border-radius:28px;background:linear-gradient(145deg,#2f8cff,#0057d9);margin:0 auto 16px;display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,87,217,.3)}
-.logo svg{width:82px;height:82px}
+.logo{width:190px;height:190px;border-radius:40px;background:#000;margin:0 auto 14px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.28)}.logo img{width:100%;height:100%;object-fit:cover;display:block}
+
 .hero h2{margin:0 0 4px;font-size:32px;font-weight:800;background:linear-gradient(90deg,#0a4fc4,#2f8cff);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{margin:0;color:var(--mut);font-size:16px}
 .lnk{background:none;border:0;color:var(--bl);padding:10px;cursor:pointer;font-size:15px;text-decoration:none}
 .grp{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:14px}
@@ -110,5 +110,6 @@ label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .tpick span{font-size:13px;color:var(--bl);font-weight:600}.tpick b{font-size:34px;font-weight:700;color:#9db8e0;direction:ltr}.tpick b.set{color:var(--tx)}
 .tpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .tqs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.tq{border:0;border-radius:14px;background:var(--soft);padding:10px 14px;font:inherit;font-size:15px;font-weight:600;color:var(--tx);cursor:pointer}
+.splash{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;transition:opacity .5s}.splash.out{opacity:0}.splash img{width:min(70vw,300px);border-radius:36px;animation:spz .8s cubic-bezier(.2,.8,.2,1)}.splash .sp1{font-size:26px;font-weight:700;margin-top:22px;animation:fi .9s}.splash .sp2{font-size:16px;opacity:.7;margin-top:6px}@keyframes spz{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
 </style></head><body><div id="app"></div>
-<script src="config.js?v=7"></script><script src="app.js?v=7"></script></body></html>
+<script src="config.js?v=8"></script><script src="app.js?v=8"></script></body></html>
