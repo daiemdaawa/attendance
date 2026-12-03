@@ -111,5 +111,25 @@ label{display:block;font-size:13px;color:var(--mut);margin:14px 6px 6px}
 .tpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .tqs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.tq{border:0;border-radius:14px;background:var(--soft);padding:10px 14px;font:inherit;font-size:15px;font-weight:600;color:var(--tx);cursor:pointer}
 .splash{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;transition:opacity .5s}.splash.out{opacity:0}.splash img{width:min(70vw,300px);border-radius:36px;animation:spz .8s cubic-bezier(.2,.8,.2,1)}.splash .sp1{font-size:26px;font-weight:700;margin-top:22px;animation:fi .9s}.splash .sp2{font-size:16px;opacity:.7;margin-top:6px}@keyframes spz{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+/* v10 palette */
+:root{--or:#ff9500;--pu:#af52de;--tl:#30b0c7;--pk:#ff2d55;--orsoft:#fff1dc;--pusoft:#f4e8fc;--tlsoft:#dff5f8;--pksoft:#ffe7ec}
+.grp,.sum div,.info,.sheet{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(60,60,90,.06)}
+.grp{border-radius:18px}.sum div{border-radius:20px}
+.sum div:nth-child(2){background:linear-gradient(145deg,#4cd964,#1fa84a);color:#fff}.sum div:nth-child(2) b,.sum div:nth-child(2) span{color:#fff!important}.sum div:nth-child(2) span{opacity:.9}
+.sum div:nth-child(3){background:linear-gradient(145deg,#c77dff,#8e44d9)}.sum div:nth-child(3) b,.sum div:nth-child(3) span{color:#fff!important}.sum div:nth-child(3) span{opacity:.9}
+.sum div:nth-child(4){background:linear-gradient(145deg,#ffb340,#ff7a00)}.sum div:nth-child(4) b,.sum div:nth-child(4) span{color:#fff!important}.sum div:nth-child(4) span{opacity:.9}
+.grp>.gr:nth-child(5n+1) .av{background:var(--blsoft);color:var(--bl)}
+.grp>.gr:nth-child(5n+2) .av{background:var(--grsoft);color:var(--gr2)}
+.grp>.gr:nth-child(5n+3) .av{background:var(--orsoft);color:#c25e00}
+.grp>.gr:nth-child(5n+4) .av{background:var(--pusoft);color:#8a3fc0}
+.grp>.gr:nth-child(5n) .av{background:var(--tlsoft);color:#16808f}
+.tabs button[data-t=home].on{color:var(--bl)}.tabs button[data-t=rep].on{color:var(--gr2)}.tabs button[data-t=sum].on{color:#e07b00}.tabs button[data-t=emp].on{color:#8a3fc0}.tabs button[data-t=br].on{color:#16808f}.tabs button[data-t=set].on{color:#636366}
+.tabs button[data-t=home].on svg{fill:rgba(0,122,255,.16)}.tabs button[data-t=rep].on svg{fill:rgba(52,199,89,.2)}.tabs button[data-t=sum].on svg{fill:rgba(255,149,0,.2)}.tabs button[data-t=emp].on svg{fill:rgba(175,82,222,.18)}.tabs button[data-t=br].on svg{fill:rgba(48,176,199,.2)}.tabs button[data-t=set].on svg{fill:rgba(99,99,102,.15)}
+.btn.gn,#xa,#xe{background:linear-gradient(145deg,#34c759,#22a548);color:#fff}
+.btn.gh{background:var(--blsoft);color:var(--bl)}
+.seg button.on{box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pill.in{background:var(--grsoft);color:var(--gr2)}
+.tbl .tr .t.in{color:var(--gr2)}.tbl .tr .t.out{color:#e0352b}
+.sectl{color:#6b6b73}
 </style></head><body><div id="app"></div>
-<script src="config.js?v=9"></script><script src="app.js?v=9"></script></body></html>
+<script src="config.js?v=10"></script><script src="app.js?v=10"></script></body></html>
