@@ -14,6 +14,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+const APPV=6;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -33,6 +34,25 @@ function sheet(html,onMount){const bg=document.createElement('div');bg.className
  bg.close=close;if(onMount)onMount(bg,close);return bg}
 function confirmBox(msg,okTxt){return new Promise(res=>{sheet('<h3>تأكيد</h3><div class="sub">'+esc(msg)+'</div><button class="btn rd" id="cy">'+esc(okTxt||'تأكيد')+'</button><div style="height:10px"></div><button class="btn gh" id="cn">إلغاء</button>',(bg,close)=>{bg.querySelector('#cy').onclick=()=>{close();res(true)};bg.querySelector('#cn').onclick=()=>{close();res(false)}})})}
 const initial=n=>(String(n).trim()[0]||'؟');
+
+/* ---- install (add to home screen) ---- */
+let DEFER=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;addInstallBanner()});window.addEventListener('appinstalled',()=>{DEFER=null;const b=document.getElementById('ib');if(b)b.remove()});
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IC_SHARE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 00-1 1v8a1 1 0 001 1h14a1 1 0 001-1v-8a1 1 0 00-1-1h-1"/></svg>';
+async function doInstall(){
+ if(isStandalone()){toast('التطبيق مثبّت بالفعل');return}
+ if(DEFER){const d=DEFER;DEFER=null;try{d.prompt();await d.userChoice}catch(_){}const b=document.getElementById('ib');if(b)b.remove();return}
+ const ios=isIOS(),safari=/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+ let steps;
+ if(ios&&!safari)steps='<div class="info" style="padding:14px;line-height:1.9">على الآيفون التثبيت بيشتغل من متصفح <b>Safari</b> بس. انسخ رابط الصفحة وافتحه في Safari وبعدها اتبع الخطوات.</div>';
+ else if(ios)steps='<div class="grp"><div class="gr" style="cursor:default;line-height:1.8">١) اضغط زرار المشاركة '+IC_SHARE+' في أسفل الشاشة</div><div class="gr" style="cursor:default;line-height:1.8">٢) انزل واختار <b>"إضافة إلى الشاشة الرئيسية"</b> (Add to Home Screen)</div><div class="gr" style="cursor:default;line-height:1.8">٣) اضغط <b>"إضافة"</b> (Add) فوق على اليمين</div></div>';
+ else steps='<div class="grp"><div class="gr" style="cursor:default;line-height:1.8">١) اضغط على النقط التلاتة <b>⋮</b> فوق في المتصفح</div><div class="gr" style="cursor:default;line-height:1.8">٢) اختار <b>"تثبيت التطبيق"</b> أو <b>"إضافة إلى الشاشة الرئيسية"</b></div><div class="gr" style="cursor:default;line-height:1.8">٣) اضغط <b>"تثبيت"</b></div></div>';
+ sheet('<div class="bigav" style="background:none"><img src="icon-192.png" style="width:76px;height:76px;border-radius:19px"></div><h3>تثبيت التطبيق على التليفون</h3><div class="sub">هيظهر على الشاشة الرئيسية زي أي تطبيق ويفتح بملء الشاشة</div>'+steps+'<button class="btn gh" id="ok" style="margin-top:12px">تمام</button>',(bg,c)=>bg.querySelector('#ok').onclick=c)}
+function addInstallBanner(){if(isStandalone()||LS.get('att_inst_x')||document.getElementById('ib'))return;const w=document.querySelector('.wrap');if(!w||document.querySelector('.hero'))return;
+ const d=document.createElement('div');d.id='ib';d.className='info';d.style.cssText='padding:12px 14px;display:flex;gap:12px;align-items:center;margin-bottom:12px';
+ d.innerHTML='<img src="icon-192.png" style="width:44px;height:44px;border-radius:11px;flex:none"><div style="flex:1;font-size:14px;line-height:1.5"><b>ثبّت التطبيق على التليفون</b><div style="color:var(--mut);font-size:12px">يفتح بضغطة من الشاشة الرئيسية</div></div><button class="btn sm" id="ibb">تثبيت</button><button class="ico" id="ibx" aria-label="إغلاق" style="font-size:13px">✕</button>';
+ w.insertBefore(d,w.firstChild);d.querySelector('#ibb').onclick=doInstall;d.querySelector('#ibx').onclick=()=>{LS.set('att_inst_x',1);d.remove()}}
 /* ======================= KIOSK ======================= */
 let K={code:LS.get('att_code'),branch:LS.get('att_branch'),emps:[],q:'',busy:false};
 let clockT=null;
@@ -45,7 +65,7 @@ async function kiosk(){
  tick();clockT=setInterval(tick,15000);
  document.getElementById('gear').onclick=kioskSettings;document.getElementById('scan').onclick=faceScan;
  document.getElementById('q').oninput=e=>{K.q=e.target.value;drawList()};
- await loadEmps();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(p.state==='prompt'||p.state==='denied'){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
+ addInstallBanner();await loadEmps();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(p.state==='prompt'||p.state==='denied'){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
 }
 async function loadEmps(){
  try{const r=await rpc('att_open',{p_code:K.code});
@@ -86,11 +106,11 @@ function linkScreen(){
   if(v.length!==8){er.textContent='الكود لازم يكون ٨ أرقام';return}
   try{const r=await rpc('att_open',{p_code:v});if(!r){er.textContent='الكود غير صحيح';return}K.code=v;K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);kiosk();setTimeout(locPrompt,400)}catch(_){er.textContent='لا يوجد اتصال بالإنترنت'}};
  document.getElementById('go').onclick=go;document.getElementById('cd').onkeydown=e=>{if(e.key==='Enter')go()}}
-function kioskSettings(){sheet('<h3>إعدادات الجهاز</h3><div class="sub">هذا التليفون مربوط بفرع '+esc(K.branch)+'</div><label>لفك الربط اكتب كود الفرع</label><input id="uc" inputmode="numeric" style="text-align:center;letter-spacing:3px;font-size:20px"><div class="err" id="ue"></div><button class="btn rd" id="ub">فك ربط التليفون</button><div style="text-align:center;margin-top:8px"><a class="lnk" href="#/m">دخول المدير</a></div>',(bg,close)=>{
- bg.querySelector('#ub').onclick=()=>{if(bg.querySelector('#uc').value.trim()===K.code){LS.del('att_code');LS.del('att_branch');K.code=null;close();kiosk()}else bg.querySelector('#ue').textContent='الكود غير صحيح'}})}
+function kioskSettings(){sheet('<h3>إعدادات الجهاز</h3><div class="sub">هذا التليفون مربوط بفرع '+esc(K.branch)+'</div><label>لفك الربط اكتب كود الفرع</label><input id="uc" inputmode="numeric" style="text-align:center;letter-spacing:3px;font-size:20px"><div class="err" id="ue"></div><button class="btn rd" id="ub">فك ربط التليفون</button><div style="height:8px"></div><button class="btn gh" id="ui">تثبيت التطبيق على التليفون</button><div style="text-align:center;margin-top:8px"><a class="lnk" href="#/m">دخول المدير</a></div>',(bg,close)=>{
+ bg.querySelector('#ui').onclick=()=>{close();doInstall()};bg.querySelector('#ub').onclick=()=>{if(bg.querySelector('#uc').value.trim()===K.code){LS.del('att_code');LS.del('att_branch');K.code=null;close();kiosk()}else bg.querySelector('#ue').textContent='الكود غير صحيح'}})}
 /* ======================= MANAGER ======================= */
 let M={tab:'home',branches:[],emps:[],rp:{from:null,to:null,branch:'',q:'t'},rows:[],punches:[],eb:''};
-const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',rep:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',emp:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.6M18 14.5c2 .7 3 2.6 3 5.5"/>',br:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};
+const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',rep:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',emp:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.6M18 14.5c2 .7 3 2.6 3 5.5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',br:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const hm=h=>{if(h==null)return'—';const m=Math.round(Math.abs(h)*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const sg=h=>(h<0?'-':'+')+hm(h);
@@ -111,12 +131,16 @@ function mLogin(msg,bad){
 async function loadBase(){const [b,e]=await Promise.all([api('/rest/v1/att_branches?select=*&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true})]);M.branches=b;M.emps=e;if(!M.eb&&b.length)M.eb=String(b[0].id)}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
- const T=[['home','الرئيسية'],['rep','الحضور'],['emp','الموظفين'],['br','الفروع']];
- $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div><button class="ico" id="lo" aria-label="خروج">'+svg('<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 16l-4-4 4-4M6 12h10"/>')+'</button></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(M.tab===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
+ const T=[['home','الرئيسية'],['rep','الحضور'],['emp','الموظفين'],['br','الفروع'],['set','الإعدادات']];
+ $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(M.tab===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
- document.getElementById('lo').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');manager()}};
- document.getElementById('ttl').textContent={home:'الرئيسية',rep:'الحضور والانصراف',emp:'الموظفين',br:'الفروع'}[M.tab];
- ({home:homeView,rep:repView,emp:empView,br:brView})[M.tab]()}
+  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'الحضور والانصراف',emp:'الموظفين',br:'الفروع',set:'الإعدادات'}[M.tab];
+ ({home:homeView,rep:repView,emp:empView,br:brView,set:setView})[M.tab]();if(M.tab==='home')addInstallBanner()}
+function setView(){const body=document.getElementById('body');const em=(AUTH&&AUTH.email)||'';
+ body.innerHTML='<div class="sectl">التطبيق</div><div class="grp"><button class="gr" id="s1"><span class="av" style="background:var(--blsoft)">⬇</span><span class="nm">تثبيت التطبيق على التليفون<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(isStandalone()?'مثبّت بالفعل ✓':'يظهر على الشاشة الرئيسية')+'</span></span><span class="chev">›</span></button><button class="gr" id="s2"><span class="av" style="background:var(--grsoft)">⟳</span><span class="nm">تحديث التطبيق<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">لو الشكل أو الأرقام مش محدّثة</span></span><span class="chev">›</span></button></div><div class="sectl">الحساب</div><div class="grp"><div class="gr" style="cursor:default"><span class="nm" style="font-size:15px">مسجّل الدخول كـ<span style="display:block;font-size:13px;color:var(--mut);font-weight:400;direction:ltr;text-align:right">'+esc(em)+'</span></span></div></div><div style="height:14px"></div><button class="btn rd" id="s3">تسجيل الخروج</button><div class="hint" style="text-align:center">صناع السعادة · الإصدار '+APPV+'</div>';
+ document.getElementById('s1').onclick=doInstall;
+ document.getElementById('s2').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(g=>g.unregister()))}catch(_){}location.replace(location.pathname+'?u='+Date.now()+location.hash)};
+ document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');manager()}}}
 /* ---- home ---- */
 async function homeView(){
  const body=document.getElementById('body');body.innerHTML='<div class="empty">جاري التحميل…</div>';
@@ -382,7 +406,7 @@ route();
 })();
 
 /* auto-update: bypass HTTP cache and old service worker caches */
-const APPV=5;
+
 (function(){if(!('fetch' in window))return;
  fetch('./index.html?c='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(async t=>{const m=t.match(/app\.js\?v=(\d+)/);
   if(m&&+m[1]>APPV){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(g=>g.unregister()))}catch(_){}
