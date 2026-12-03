@@ -39,7 +39,7 @@ let clockT=null;
 async function kiosk(){
  if(clockT){clearInterval(clockT);clockT=null}
  if(!K.code){return linkScreen()}
- $app.innerHTML='<div class="top"><div><div class="co">'+CO+'</div><h1>'+esc(K.branch||'')+'</h1></div><button class="ico" id="gear" aria-label="إعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></svg></button></div><div class="wrap"><div class="clock"><b id="clk"></b><span id="dt"></span></div><input id="q" placeholder="ابحث عن اسمك" autocomplete="off"><div style="height:14px"></div><div id="list"><div class="empty">جاري التحميل…</div></div></div>';
+ $app.innerHTML='<div class="top"><div><div class="co">'+CO+'</div><h1 id="bn">'+esc(K.branch||'')+'</h1></div><button class="ico" id="gear" aria-label="إعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></svg></button></div><div class="wrap"><div class="clock"><b id="clk"></b><span id="dt"></span></div><input id="q" placeholder="ابحث عن اسمك" autocomplete="off"><div style="height:14px"></div><div id="list"><div class="empty">جاري التحميل…</div></div></div>';
  const tick=()=>{const c=document.getElementById('clk');if(!c){clearInterval(clockT);return}const tt=tm(new Date().toISOString()).split(' ');c.innerHTML=tt[0]+' <i style="font-size:20px;color:#86868b;font-style:normal">'+(tt[1]||'')+'</i>';document.getElementById('dt').textContent=fDW.format(new Date())};
  tick();clockT=setInterval(tick,15000);
  document.getElementById('gear').onclick=kioskSettings;
@@ -49,7 +49,7 @@ async function kiosk(){
 async function loadEmps(){
  try{const r=await rpc('att_open',{p_code:K.code});
   if(!r){LS.del('att_code');K.code=null;toast('كود الفرع لم يعد صالحًا');return linkScreen()}
-  K.branch=r.branch.name;LS.set('att_branch',K.branch);K.emps=r.employees||[];drawList()}
+  K.branch=r.branch.name;LS.set('att_branch',K.branch);const bn=document.getElementById('bn');if(bn)bn.textContent=K.branch;K.emps=r.employees||[];drawList()}
  catch(e){const l=document.getElementById('list');if(l)l.innerHTML='<div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" id="rt">إعادة المحاولة</button></div>';const b=document.getElementById('rt');if(b)b.onclick=loadEmps}}
 function drawList(){const l=document.getElementById('list');if(!l)return;const q=K.q.trim();
  const a=K.emps.filter(e=>!q||e.name.includes(q));
@@ -180,7 +180,7 @@ function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
  let cs=0;cd.forEach(x=>cs+=x.length);
  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
  return new Blob([...parts,...cd,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-function exportXlsx(){
+function exportXlsx(){window.__x=1;
  const head=['التاريخ','الفرع','الموظف','حضور','انصراف','كل التسجيلات'];
  const data=M.rows.map(w=>[w.day,bName(w.bid),w.name,w.fin?tm(w.fin):'',w.lout?tm(w.lout):'',w.ps.map(p=>(p.kind==='in'?'حضور ':'انصراف ')+tm(p.at)).join(' | ')]);
  const col=i=>String.fromCharCode(65+i);
