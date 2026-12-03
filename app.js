@@ -254,6 +254,7 @@ function exportXlsx(){
 /* ======================= FACE ======================= */
 const FA_BASE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
 let FA_P=null;
+let FA_MISS=0,FA_SW=false;async function fbk(r){if(r){FA_MISS=0;return}FA_MISS++;if(FA_MISS>=15&&!FA_SW&&faceapi.tf.getBackend()==='webgl'){FA_SW=true;try{await faceapi.tf.setBackend('cpu');await faceapi.tf.ready()}catch(_){}}}
 function loadFace(){if(FA_P)return FA_P;FA_P=new Promise((res,rej)=>{const s=document.createElement('script');s.src=FA_BASE+'dist/face-api.js';s.onload=async()=>{try{const u=FA_BASE+'model/';await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(u),faceapi.nets.faceLandmark68Net.loadFromUri(u),faceapi.nets.faceRecognitionNet.loadFromUri(u)]);res()}catch(e){rej(e)}};s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)});FA_P.catch(()=>{FA_P=null});return FA_P}
 const PH_URL=n=>n?URL_+'/storage/v1/object/public/att-photos/'+n:'';
 function avHtml(e,cls){return e&&e.photo?'<span class="'+(cls||'av')+'" style="background:#eee url('+PH_URL(e.photo)+') center/cover;color:transparent">.</span>':'<span class="'+(cls||'av')+'">'+esc(initial(e?e.name:'?'))+'</span>'}
@@ -292,7 +293,7 @@ async function faceScan(){
  const MATCH=.5,MARGIN=.07;
  const loop=async()=>{if(stop||!cam.alive)return;
   let r=null;try{r=await faceapi.detectSingleFace(cam.video,FOPT()).withFaceLandmarks().withFaceDescriptor()}catch(_){}
-  if(stop||!cam.alive)return;
+  if(stop||!cam.alive)return;await fbk(r);
   if(!r||r.detection.score<.6){cand=null;streak=0;phase='find';maxE=0;minE=9;cam.oval('rgba(255,255,255,.7)');cam.say('انظر إلى الكاميرا','قف أمام التليفون ووجهك في الدائرة');
    if(Date.now()-t0>25000){cam.stop();return noMatch('لم يتم رؤية وجه واضح')}return setTimeout(loop,200)}
   const box=r.detection.box;if(box.width<cam.video.videoWidth*.22){cam.say('اقترب قليلًا','وجهك بعيد');return setTimeout(loop,200)}
@@ -341,7 +342,7 @@ async function enrollFace(e,after){
  cam.say('انظر إلى الكاميرا مباشرة','سنأخذ 5 لقطات، حرّك وجهك قليلًا بين اللقطة والأخرى');
  const loop=async()=>{if(stop||!cam.alive)return;
   let r=null;try{r=await faceapi.detectSingleFace(cam.video,FOPT()).withFaceLandmarks().withFaceDescriptor()}catch(_){}
-  if(stop||!cam.alive)return;
+  if(stop||!cam.alive)return;await fbk(r);
   if(r&&r.detection.score>.75&&r.detection.box.width>cam.video.videoWidth*.25&&Date.now()-last>900){
    const clash=others.map(o=>({o,dd:Math.min(...o.face.d.map(x=>dist(x,r.descriptor)))})).sort((a,b)=>a.dd-b.dd)[0];
    if(clash&&clash.dd<.5){cam.stop();return sheet('<h3>الوجه مسجل بالفعل</h3><div class="sub">الوجه ده شبه '+esc(clash.o.name)+' جدًا. تأكد إن الشخص الصح قدام الكاميرا. لو الاتنين أشباه بجد، استخدم التسجيل اليدوي لواحد منهم.</div><button class="btn" id="o">حسنًا</button>',(bg,c)=>bg.querySelector('#o').onclick=c)}
