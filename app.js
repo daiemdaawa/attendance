@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=17;
+const APPV=18;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -126,7 +126,7 @@ function drawList(){const l=document.getElementById('list');if(!l)return;const q
  if(!K.emps.length){l.innerHTML='<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>المدير بيضيفهم من تبويب الموظفين.</div>';return}
  if(!a.length){l.innerHTML='<div class="empty">لا توجد نتائج</div>';return}
  l.innerHTML='<div class="grp">'+a.map(e=>{const k=e.last_kind;const s=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'';
-  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+(subLine(e)?'<small style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(subLine(e))+'</small>':'')+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
+  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+jobLine(e)+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
  l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>empSheet(b.dataset.id));drawFoot()}
 function drawFoot(){return;const l=document.getElementById('list');if(!l||document.getElementById('vb'))return;const d=document.createElement('div');d.innerHTML='<button class="btn gh" id="vb">موظف من فرع آخر؟ اضغط هنا</button><div class="hint" style="text-align:center">لو انت اتنقلت أو بتشتغل النهاردة في الفرع ده</div>';l.appendChild(d);document.getElementById('vb').onclick=visitorSheet}
 function visitorSheet(){sheet('<h3>موظف من فرع آخر</h3><div class="sub">اكتب اسمك (حرفين على الأقل) وهيظهر لك، اختاره وسجل حضورك على تليفون هذا الفرع</div><input id="vq" placeholder="اكتب اسمك" autocomplete="off"><div id="vr" style="margin-top:12px"></div>',(bg,close)=>{let t=null;const q=bg.querySelector('#vq');q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();const o=bg.querySelector('#vr');if(v.length<2){o.innerHTML='';return}try{const r=await rpc('att_find',{p_code:K.code,p_q:v});o.innerHTML=r&&r.length?'<div class="grp">'+r.map(e=>'<button class="gr" data-i="'+e.id+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">فرع '+esc(e.branch)+'</span></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty" style="padding:16px">لا توجد نتائج</div>';o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=r.find(x=>x.id===b.dataset.i);close();empSheet(e.id,e)})}catch(_){o.innerHTML='<div class="empty" style="padding:16px">لا يوجد اتصال</div>'}},300)}})}
@@ -136,7 +136,7 @@ function empSheet(id,vis){const e=vis||K.emps.find(x=>x.id===id);if(!e)return;co
  const inFirst=lk!=='in';
  const bIn='<button class="act '+(inFirst?'in':'sec in')+'" data-k="in">تسجيل حضور'+(inFirst?'<small>وصلت الفرع</small>':'')+'</button>';
  const bOut='<button class="act '+(inFirst?'sec out':'out')+'" data-k="out">تسجيل انصراف'+(inFirst?'':'<small>خلصت شغلك ومروح</small>')+'</button>';
- sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3><div class="sub">'+sub+'</div>'+(inFirst?bIn+bOut:bOut+bIn)+(vis?'':'<button class="btn gh" id="my" style="margin-top:4px">ملخصي: ساعاتي مقابل المطلوب</button>')+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
+ sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div>'+(inFirst?bIn+bOut:bOut+bIn)+(vis?'':'<button class="btn gh" id="my" style="margin-top:4px">ملخصي: ساعاتي مقابل المطلوب</button>')+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
   bg.querySelector('#cx').onclick=close;const my=bg.querySelector('#my');if(my)my.onclick=()=>{close();mySheet(e)};
   bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
    try{const loc=await locP;const pb=await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,loc:loc,blob:pb,prefix:'m'});
@@ -155,18 +155,18 @@ function mySheet(e){
   bg.querySelector('.sheet').innerHTML='<div class="empty">جاري التحميل…</div>';
   let r=null;try{r=await rpc('att_my_month',{p_code:K.code,p_employee:e.id,p_month:ym})}catch(_){}
   if(!r){bg.querySelector('.sheet').innerHTML='<div class="empty">تعذر التحميل. تأكد من الاتصال بالإنترنت.</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';bg.querySelector('#cl').onclick=bg.close;return}
-  const rows=r.days||[];const reqH=+r.req||0;
+  const rows=r.days||[];const reqH=+r.req||0;const LV=new Map((r.leaves||[]).map(x=>[x.day,x.kind||'leave']));
   const by={};rows.forEach(p=>{(by[p.day]=by[p.day]||[]).push(p)});
-  let days=0,tot=0,inc=0;const cells=[];
+  let days=0,tot=0,inc=0,lvn=0,abn=0;const cells=[];
   const first=new Date(Date.UTC(y,m-1,1)).getUTCDay();for(let i=0;i<first;i++)cells.push('<i></i>');
   for(let d=1;d<=last;d++){const ds=ym+'-'+String(d).padStart(2,'0');const ps=(by[ds]||[]).slice().sort((a,b)=>a.at<b.at?-1:1);let cls='',ic='';
    if(ps.length){let open=null,h=0,pairs=0;ps.forEach(p=>{if(p.kind==='in')open=p;else if(open){h+=(new Date(p.at)-new Date(open.at))/36e5;pairs++;open=null}});
     if(pairs&&!open){cls='ok';ic='✓';days++;tot+=h}else{cls='warn';ic='!';inc++}}
-   else if(ds<t){cls='no';ic='–'}
-   cells.push('<b class="cd '+cls+(ds===t?' td':'')+'"><span>'+d+'</span><em>'+ic+'</em></b>')}
-  const req=reqH*days,diff=tot-req;
+   else if(LV.get(ds)==='leave'){cls='lv';ic='إ';lvn++}else if(LV.get(ds)==='absent'){cls='ab';ic='غ';abn++}else if(ds<t){cls='no';ic='–'}
+   cells.push('<b class="cd '+cls+(ds===t?' td':'')+'" data-day="'+ds+'"><span>'+d+'</span><em>'+ic+'</em></b>')}
+  const reqT=reqH*(days+abn),diff=tot-reqT;
   const mn=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));
-  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3><div class="sub">ملخصي الشهري · المطلوب اليومي '+hm(reqH)+' ساعة</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats"><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st b"><b>'+hm(tot)+'</b><span>ساعاتي</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+(days?sg(diff):'—')+'</b><span>مقابل المطلوب</span></div></div>'+(inc?'<div class="hint" style="text-align:center">في '+inc+' يوم تسجيل ناقص (حضور من غير انصراف أو العكس) ومش بيتحسب في الفرق</div>':'')+'<div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ يوم كامل · ! تسجيل ناقص · – بدون تسجيل (قد يكون إجازة)<br>الفرق = ساعات الأيام الكاملة ناقص المطلوب عنها، بالسالب أو الموجب</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';
+  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px;text-align:center">'+jobPill(e.job)+'</div>':'')+'<div class="sub">ملخصي الشهري · المطلوب اليومي '+hm(reqH)+' ساعة</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="st b"><b>'+hm(tot)+'</b><span>ساعاتي</span></div><div class="st p" style="background:#f3e8fd;color:#8a3fc0"><b>'+hm(reqT)+'</b><span>المطلوب ('+(days+abn)+' يوم × '+hm(reqH)+')</span></div><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+((days+abn)?sg(diff):'—')+'</b><span>الفرق</span></div></div>'+(inc?'<div class="hint" style="text-align:center">في '+inc+' يوم تسجيل ناقص (حضور من غير انصراف أو العكس) ومش بيتحسب في الفرق</div>':'')+'<div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ يوم كامل · ! تسجيل ناقص · إ إجازة (خارج المطلوب) · غ غياب (بيتحسب ناقص) · – بدون تسجيل'+(lvn?' · إجازات: '+lvn:'')+(abn?' · غياب: '+abn:'')+'<br>الفرق = ساعات الأيام الكاملة ناقص المطلوب عنها، بالسالب أو الموجب</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';
   bg.querySelector('#cl').onclick=bg.close;
   const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
  draw()}
@@ -201,7 +201,7 @@ function mLogin(msg,bad){
   try{const j=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value}});saveAuth(j);manager()}
   catch(e){er.textContent=e.status===400?'البريد أو كلمة المرور غير صحيحة':'تعذر الدخول، تأكد من الاتصال';b.disabled=false}};
  document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')go()}}
-async function loadBase(){const [b,e]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true})]);M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id)}
+async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id)}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
  const T=RO()?[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['emp','الموظفين']]:[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['set','الإعدادات']];if(RO()&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
@@ -249,16 +249,16 @@ function buildRows(){const r=M.rp,map=new Map(),byEmp=new Map();
  if(r.from===r.to){M.emps.filter(e=>e.active&&(!r.branch||String(e.branch_id)===r.branch)).forEach(e=>{const k=r.from+'|'+e.id;if(!map.has(k))map.set(k,{day:r.from,eid:e.id,name:e.name,bid:e.branch_id,req:+e.req_hours,ps:[],hours:0,pairs:0,open:false})})}
  const sort=id=>(M.branches.find(b=>b.id===id)||{sort:99}).sort;
  M.rows=[...map.values()].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:sort(a.bid)-sort(b.bid)||a.name.localeCompare(b.name,'ar'));
- M.rows.forEach(w=>{const ins=w.ps.filter(p=>p.kind==='in'),outs=w.ps.filter(p=>p.kind==='out');w.fin=ins.length?ins[0].at:null;w.lout=outs.length?outs[outs.length-1].at:null;w.diff=w.pairs?w.hours-w.req:null;w.flags=[];
+ M.rows.forEach(w=>{{const lk=M.lv&&M.lv.get(w.day+'|'+w.eid);w.leave=lk==='leave';w.absent=lk==='absent'}const ins=w.ps.filter(p=>p.kind==='in'),outs=w.ps.filter(p=>p.kind==='out');w.fin=ins.length?ins[0].at:null;w.lout=outs.length?outs[outs.length-1].at:null;w.diff=w.pairs?w.hours-w.req:null;w.flags=[];
   if(w.open)w.flags.push('ناقص انصراف');if(w.ps.some(p=>p.flag==='out'))w.flags.push('خارج موقع الفرع');if(w.ps.some(p=>p.flag==='noloc'))w.flags.push('بدون موقع');
   const ob=w.ps.find(p=>p.branch_id!==w.bid);if(ob)w.flags.push('سجّل من فرع '+bName(ob.branch_id))})}
 function drawRep(){const r=M.rp,res=document.getElementById('res');if(!res)return;
- const pres=M.rows.filter(w=>w.ps.length).length,abs=M.rows.length-pres;const multi=r.from!==r.to;
+ const pres=M.rows.filter(w=>w.ps.length).length,abs=M.rows.filter(w=>!w.ps.length&&!w.leave).length;const multi=r.from!==r.to;
  const th=M.rows.reduce((a,w)=>a+w.hours,0);
  let h='<div class="sum" style="margin-top:14px"><div><b>'+pres+'</b><span>'+(multi?'أيام عمل مسجلة':'سجلوا')+'</span></div>'+(multi?'<div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div>':'<div><b>'+abs+'</b><span>لم يسجلوا</span></div>')+'</div>';
  h+='<div class="row noprint" style="margin-bottom:14px"><button class="btn sm gh" id="xl">تصدير Excel</button><button class="btn sm gh" id="pr">طباعة / PDF</button></div>';
  if(!M.rows.length)h+='<div class="empty">لا توجد تسجيلات في هذه الفترة</div>';
- else h+='<div class="tbl"><div class="tr th" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span>الموظف</span><span>حضور</span><span>انصراف</span><span>الساعات</span></div>'+M.rows.map((w,i)=>'<div class="tr" data-i="'+i+'" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span class="n">'+esc(w.name)+'<span class="b">'+esc(bName(w.bid))+(multi?' · <bdi>'+w.day+'</bdi>':'')+'</span>'+(w.flags.length?'<span class="b" style="color:var(--rd)">'+esc(w.flags.join(' · '))+'</span>':'')+'</span><span class="t in '+(w.fin?'':'no')+'">'+(w.fin?tm(w.fin):(RO()?'—':'<span class="addc" data-a="in">＋ حضور</span>'))+'</span><span class="t out '+(w.lout?'':'no')+'">'+(w.lout?tm(w.lout):(RO()?'—':'<span class="addc" data-a="out">＋ انصراف</span>'))+'</span><span class="t '+(w.pairs?'':'no')+'">'+(w.pairs?hm(w.hours)+'<span class="b" style="color:'+(w.diff<0?'var(--rd)':'var(--gr2)')+'">'+sg(w.diff)+'</span>':'—')+'</span></div>').join('')+'</div>';
+ else h+='<div class="tbl"><div class="tr th" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span>الموظف</span><span>حضور</span><span>انصراف</span><span>الساعات</span></div>'+M.rows.map((w,i)=>'<div class="tr" data-i="'+i+'" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span class="n">'+esc(w.name)+'<span class="b">'+esc(bName(w.bid))+(multi?' · <bdi>'+w.day+'</bdi>':'')+'</span>'+(w.flags.length?'<span class="b" style="color:var(--rd)">'+esc(w.flags.join(' · '))+'</span>':'')+'</span><span class="t in '+(w.fin?'':'no')+'">'+(w.fin?tm(w.fin):(w.leave?'<span class="lvb">إجازة</span>':w.absent?'<span class="lvb" style="background:#ffe3e0;color:#c62d20">غياب</span>':(RO()?'—':'<span class="addc" data-a="in">＋ حضور</span>')))+'</span><span class="t out '+(w.lout?'':'no')+'">'+(w.lout?tm(w.lout):((w.leave||w.absent)&&!w.fin?'':(RO()?'—':'<span class="addc" data-a="out">＋ انصراف</span>')))+'</span><span class="t '+(w.pairs?'':'no')+'">'+(w.pairs?hm(w.hours)+'<span class="b" style="color:'+(w.diff<0?'var(--rd)':'var(--gr2)')+'">'+sg(w.diff)+'</span>':'—')+'</span></div>').join('')+'</div>';
  res.innerHTML=h;
  res.querySelectorAll('.tr[data-i]').forEach(t=>t.onclick=()=>rowSheet(M.rows[+t.dataset.i]));
  res.querySelectorAll('.addc').forEach(c=>c.onclick=e=>{e.stopPropagation();const w=M.rows[+c.closest('.tr').dataset.i];const bg=sheet('');manualForm(bg,w,c.dataset.a)});
@@ -308,10 +308,11 @@ async function sumView(){
  s.rows=rows;const agg=new Map();
  emps.filter(e=>!s.emp||e.id===s.emp).forEach(e=>agg.set(e.id,{e,days:0,h:0,req:0,n:0}));
  rows.forEach(w=>{if(!w.ps.length)return;let a=agg.get(w.eid);if(!a){if(s.emp)return;const e=M.emps.find(x=>x.id===w.eid)||{id:w.eid,name:w.name,branch_id:w.bid};a={e,days:0,h:0,req:0,n:0};agg.set(w.eid,a)}a.n++;if(w.pairs){a.days++;a.h+=w.hours;a.req+=w.req}});
+ M.lv&&M.lv.forEach((k,key)=>{if(k!=='absent')return;const [d,id]=key.split('|');if(d<s.from||d>s.to)return;const a=agg.get(id);if(!a||rows.some(w=>w.eid===id&&w.day===d&&w.pairs))return;a.req+=(+a.e.req_hours||0)});
  const list=[...agg.values()].filter(a=>a.e.active!==false||a.n).sort((a,b)=>{const sb=id=>(M.branches.find(x=>x.id===id)||{sort:99}).sort;return sb(a.e.branch_id)-sb(b.e.branch_id)||a.e.name.localeCompare(b.e.name,'ar')});
- const th=list.reduce((x,a)=>x+a.h,0),act=list.filter(a=>a.n).length;
+ const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div></div><button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
+ let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div></div><button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
  h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · '+a.days+' يوم</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const dl=(eid,nm)=>{const rs=rows.filter(w=>w.ps.length&&(!eid||w.eid===eid));if(!rs.length){toast('لا توجد تسجيلات في هذه الفترة');return}exportXlsx(rs,s,nm?'attendance-'+nm.replace(/\s+/g,'_'):'attendance-all')};
@@ -362,10 +363,13 @@ function jobFields(j){const o=j&&!JOBS.includes(j);return '<label>الوظيفة
 function jobBind(bg){const sl=bg.querySelector('#jb'),x=bg.querySelector('#jx');const hb=bg.querySelector('#hb');const tg=()=>{if(hb)hb.style.display=NOATT.includes(sl.value)?'none':''};sl.onchange=()=>{x.style.display=sl.value==='x'?'':'none';if(sl.value==='x')x.focus();tg()};tg()}
 const jobVal=bg=>{const v=bg.querySelector('#jb').value;return v==='x'?(bg.querySelector('#jx').value.trim()||null):(v||null)};
 const subLine=e=>[e.job,e.emp_code||e.code].filter(Boolean).join(' · ');
+const JCOL={'مدير منطقة':['#f3e8fd','#8a3fc0'],'مدير فروع':['#e8f1ff','#0a6ae0'],'مدير فرع':['#e6f8ec','#1f7a3a'],'سيلز أول':['#fff4e0','#b35c00'],'سيلز تاني':['#e0f5f7','#16808f'],'أخرى':['#f2f2f7','#5e5e66']};
+const jobPill=j=>{if(!j)return '';const c=JCOL[j]||JCOL['أخرى'];return '<span class="jp" style="background:'+c[0]+';color:'+c[1]+'">'+esc(j)+'</span>'};
+const jobLine=e=>{const cd=e.emp_code||e.code;const p=jobPill(e.job);if(!p&&!cd)return '';return '<small style="display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px">'+p+(p&&cd?' ':'')+(cd?esc(String(cd)):'')+'</small>'};
 const dupMsg=err=>/duplicate|unique|23505/i.test(String(err&&(err.message||err)))?'الكود مستخدم لموظف آخر':'تعذر الحفظ';
 function empView(){const body=document.getElementById('body');
  const list=M.all.filter(e=>String(e.branch_id)===M.eb);
- body.innerHTML='<label style="margin-top:0">الفرع</label><select id="eb">'+M.branches.map(b=>'<option value="'+b.id+'" '+(String(b.id)===M.eb?'selected':'')+'>'+esc(b.name)+' ('+M.all.filter(e=>e.branch_id===b.id&&e.active).length+')</option>').join('')+'</select>'+(RO()?'<div class="hint">عرض فقط: التعديل للمالك. اضغط على اسم لعرض ملخصه الشهري.</div>':'<div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div>')+'<div id="el">'+(list.length?'<div class="grp">'+list.map(e=>'<button class="gr" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'">'+avHtml(e,'av')+'<span class="nm">'+esc(e.name)+'<small style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(subLine(e)||'بدون وظيفة')+'</small></span>'+(e.att!==false&&e.face&&e.face.d?'<span class="pill in">وجه ✓</span>':'')+'<span class="pill">'+(!e.active?'متوقف':e.att===false?'بدون حضور':hm(+e.req_hours)+' ساعة')+'</span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".</div>')+'</div><div class="hint">الرقم على كل موظف هو عدد ساعات العمل المطلوبة يوميًا (١٠ أو ١٢). اضغط على الموظف لتعديل اسمه أو ساعاته أو نقله لفرع آخر.</div>';
+ body.innerHTML='<label style="margin-top:0">الفرع</label><select id="eb">'+M.branches.map(b=>'<option value="'+b.id+'" '+(String(b.id)===M.eb?'selected':'')+'>'+esc(b.name)+' ('+M.all.filter(e=>e.branch_id===b.id&&e.active).length+')</option>').join('')+'</select>'+(RO()?'<div class="hint">عرض فقط: التعديل للمالك. اضغط على اسم لعرض ملخصه الشهري.</div>':'<div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div>')+'<div id="el">'+(list.length?'<div class="grp">'+list.map(e=>'<button class="gr" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'">'+avHtml(e,'av')+'<span class="nm">'+esc(e.name)+(jobLine(e)||'<small style="display:block;font-size:12px;color:var(--mut);font-weight:400">بدون وظيفة</small>')+'</span>'+(e.att!==false&&e.face&&e.face.d?'<span class="pill in">وجه ✓</span>':'')+'<span class="pill">'+(!e.active?'متوقف':e.att===false?'بدون حضور':hm(+e.req_hours)+' ساعة')+'</span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".</div>')+'</div><div class="hint">الرقم على كل موظف هو عدد ساعات العمل المطلوبة يوميًا (١٠ أو ١٢). اضغط على الموظف لتعديل اسمه أو ساعاته أو نقله لفرع آخر.</div>';
  document.getElementById('eb').onchange=e=>{M.eb=e.target.value;empView()};
  if(!RO()){document.getElementById('ad').onclick=()=>addEmp(false);document.getElementById('bk').onclick=()=>addEmp(true)}
  body.querySelectorAll('.gr').forEach(b=>b.onclick=()=>RO()?(M.all.find(x=>x.id===b.dataset.id).att===false?0:monthSheet(M.all.find(x=>x.id===b.dataset.id))):editEmp(b.dataset.id))}
@@ -539,24 +543,31 @@ async function enrollFace(e,after){
   setTimeout(loop,150)};
  loop()}
 /* ---- month calendar (manager) ---- */
+function dayMark(e,ds,cur,cb){if(RO())return;
+ const nm=new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(ds+'T12:00:00Z'));
+ const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+nm+'<br>الحالة الحالية: '+(cur==='leave'?'إجازة':cur==='absent'?'غياب':'بدون تسجيل')+'</div><button class="btn" id="dl" style="background:#8a3fc0">إجازة (خارج المطلوب)</button><button class="btn rd" id="da" style="margin-top:8px">غياب (بيتحسب ناقص)</button><button class="btn gh" id="dn" style="margin-top:8px">بدون تسجيل (إلغاء)</button><button class="btn gh" id="dc" style="margin-top:8px">إغلاق</button><div class="err" id="er"></div>');
+ bg.querySelector('#dc').onclick=bg.close;
+ const go=async k=>{try{if(k)await api('/rest/v1/att_leaves?on_conflict=employee_id,day',{method:'POST',auth:true,prefer:'resolution=merge-duplicates,return=minimal',body:[{employee_id:e.id,day:ds,kind:k}]});else await api('/rest/v1/att_leaves?employee_id=eq.'+e.id+'&day=eq.'+ds,{method:'DELETE',auth:true});await loadBase();bg.close();cb&&cb()}catch(_){bg.querySelector('#er').textContent='تعذر الحفظ'}};
+ bg.querySelector('#dl').onclick=()=>go('leave');bg.querySelector('#da').onclick=()=>go('absent');bg.querySelector('#dn').onclick=()=>go('')}
 function monthSheet(e){
  const t=today();let ym=t.slice(0,7);
  const bg=sheet('');
  const draw=async()=>{const [y,m]=ym.split('-').map(Number);const last=new Date(Date.UTC(y,m,0)).getUTCDate();const from=ym+'-01',to=ym+'-'+String(last).padStart(2,'0');
   bg.querySelector('.sheet').innerHTML='<div class="empty">جاري التحميل…</div>';
   let rows=[];try{rows=(await rpc('att_report',{p_from:from,p_to:to,p_branch:null},true)||[]).filter(p=>p.employee_id===e.id)}catch(_){}
+  const LV=new Map();try{((await api('/rest/v1/att_leaves?employee_id=eq.'+e.id+'&day=gte.'+from+'&day=lte.'+to+'&select=day,kind',{auth:true}))||[]).forEach(x=>LV.set(x.day,x.kind||'leave'))}catch(_){}
   const by={};rows.forEach(p=>{(by[p.day]=by[p.day]||[]).push(p)});
-  let days=0,tot=0,inc=0;const cells=[];
+  let days=0,tot=0,inc=0,lvn=0,abn=0;const cells=[];
   const first=new Date(Date.UTC(y,m-1,1)).getUTCDay();for(let i=0;i<first;i++)cells.push('<i></i>');
   for(let d=1;d<=last;d++){const ds=ym+'-'+String(d).padStart(2,'0');const ps=(by[ds]||[]).slice().sort((a,b)=>a.at<b.at?-1:1);let cls='',ic='';
    if(ps.length){let open=null,h=0,pairs=0;ps.forEach(p=>{if(p.kind==='in')open=p;else if(open){h+=(new Date(p.at)-new Date(open.at))/36e5;pairs++;open=null}});
-    if(pairs&&!open){cls='ok';ic='✓';days++;tot+=h}else{cls='warn';ic='!';inc++;if(pairs){tot+=h}}}
-   else if(ds<t){cls='no';ic='–'}
-   cells.push('<b class="cd '+cls+(ds===t?' td':'')+'"><span>'+d+'</span><em>'+ic+'</em></b>')}
-  const mn=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));
-  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3><div class="sub">ملخص الحضور الشهري</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats"><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st b"><b>'+(Math.round(tot*10)/10)+'</b><span>ساعات</span></div><div class="st o"><b>'+inc+'</b><span>ناقصة</span></div></div><div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ حضور وانصراف · ! تسجيل ناقص · – بدون تسجيل (قد يكون إجازة)</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';
+    if(pairs&&!open){cls='ok';ic='✓';days++;tot+=h}else{cls='warn';ic='!';inc++}}
+   else if(LV.get(ds)==='leave'){cls='lv';ic='إ';lvn++}else if(LV.get(ds)==='absent'){cls='ab';ic='غ';abn++}else if(ds<t){cls='no';ic='–'}
+   cells.push('<b class="cd '+cls+(ds===t?' td':'')+'" data-day="'+ds+'"><span>'+d+'</span><em>'+ic+'</em></b>')}
+  const reqT=(days+abn)*(+e.req_hours||0),diff=tot-reqT;const mn=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));
+  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px;text-align:center">'+jobPill(e.job)+'</div>':'')+'<div class="sub">ملخص الحضور الشهري</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="st b"><b>'+hm(tot)+'</b><span>ساعات الشغل</span></div><div class="st p" style="background:#f3e8fd;color:#8a3fc0"><b>'+hm(reqT)+'</b><span>المطلوب ('+(days+abn)+' يوم × '+hm(+e.req_hours)+')</span></div><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+((days+abn)?sg(diff):'—')+'</b><span>الفرق</span></div></div>'+(inc?'<div class="hint" style="text-align:center">'+inc+' يوم ناقص (مش داخل في الحساب)</div>':'')+'<div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ حضور وانصراف · ! تسجيل ناقص · إ إجازة (خارج المطلوب) · غ غياب (بيتحسب ناقص) · – بدون تسجيل'+(lvn?' · إجازات: '+lvn:'')+(abn?' · غياب: '+abn:'')+(RO()?'':'<br>اضغط على يوم بدون تسجيل لتحويله غياب أو إجازة')+'</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';
   bg.querySelector('#cl').onclick=bg.close;
-  const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
+  const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};if(!RO())bg.querySelectorAll('.cd[data-day]').forEach(c=>{if(c.classList.contains('ok')||c.classList.contains('warn'))return;c.onclick=()=>dayMark(e,c.dataset.day,LV.get(c.dataset.day)||'',draw)});bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
  draw()}
 
 
