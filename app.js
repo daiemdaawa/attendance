@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=19;
+const APPV=20;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -126,8 +126,11 @@ function drawList(){const l=document.getElementById('list');if(!l)return;const q
  if(!K.emps.length){l.innerHTML='<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>المدير بيضيفهم من تبويب الموظفين.</div>';return}
  if(!a.length){l.innerHTML='<div class="empty">لا توجد نتائج</div>';return}
  l.innerHTML='<div class="grp">'+a.map(e=>{const k=e.last_kind;const s=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'';
-  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+jobLine(e)+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
- l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>verifyThen(b.dataset.id));drawFoot()}
+  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+jobLine(e)+'</span><span class="chev">›</span></button>'}).join('')+'</div>'+
+  '<div class="sectl" style="margin-top:22px">سجل الفرع اليوم (اضغط على اسمك لملخصك الشهري)</div><div class="grp">'+a.map(e=>{const k=e.last_kind;const s=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'<span class="pill">لم يسجل</span>';
+   return '<button class="gr" data-lg="'+e.id+'"><span class="nm">'+esc(e.name)+'</span>'+s+'<span class="chev">›</span></button>'}).join('')+'</div>';
+ l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>verifyThen(b.dataset.id));
+ l.querySelectorAll('.gr[data-lg]').forEach(b=>b.onclick=()=>{const e=K.emps.find(x=>x.id===b.dataset.lg);if(e)mySheet(e)});drawFoot()}
 function drawFoot(){return;const l=document.getElementById('list');if(!l||document.getElementById('vb'))return;const d=document.createElement('div');d.innerHTML='<button class="btn gh" id="vb">موظف من فرع آخر؟ اضغط هنا</button><div class="hint" style="text-align:center">لو انت اتنقلت أو بتشتغل النهاردة في الفرع ده</div>';l.appendChild(d);document.getElementById('vb').onclick=visitorSheet}
 function visitorSheet(){sheet('<h3>موظف من فرع آخر</h3><div class="sub">اكتب اسمك (حرفين على الأقل) وهيظهر لك، اختاره وسجل حضورك على تليفون هذا الفرع</div><input id="vq" placeholder="اكتب اسمك" autocomplete="off"><div id="vr" style="margin-top:12px"></div>',(bg,close)=>{let t=null;const q=bg.querySelector('#vq');q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();const o=bg.querySelector('#vr');if(v.length<2){o.innerHTML='';return}try{const r=await rpc('att_find',{p_code:K.code,p_q:v});o.innerHTML=r&&r.length?'<div class="grp">'+r.map(e=>'<button class="gr" data-i="'+e.id+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">فرع '+esc(e.branch)+'</span></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty" style="padding:16px">لا توجد نتائج</div>';o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=r.find(x=>x.id===b.dataset.i);close();empSheet(e.id,e)})}catch(_){o.innerHTML='<div class="empty" style="padding:16px">لا يوجد اتصال</div>'}},300)}})}
 function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===id);if(!e)return;const locP=getLoc(8000);
@@ -136,8 +139,8 @@ function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===
  const inFirst=lk!=='in';
  const bIn='<button class="act '+(inFirst?'in':'sec in')+'" data-k="in">تسجيل حضور'+(inFirst?'<small>وصلت الفرع</small>':'')+'</button>';
  const bOut='<button class="act '+(inFirst?'sec out':'out')+'" data-k="out">تسجيل انصراف'+(inFirst?'':'<small>خلصت شغلك ومروح</small>')+'</button>';
- sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div>'+(inFirst?bIn+bOut:bOut+bIn)+(vis?'':'<button class="btn gh" id="my" style="margin-top:4px">ملخصي: ساعاتي مقابل المطلوب</button>')+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
-  bg.querySelector('#cx').onclick=close;const my=bg.querySelector('#my');if(my)my.onclick=()=>{close();mySheet(e)};
+ sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div>'+(inFirst?bIn+bOut:bOut+bIn)+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
+  bg.querySelector('#cx').onclick=close;
   bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
    try{const loc=await locP;const pb=ver.blob||await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,loc:loc,blob:pb,prefix:'m'});
     if(r&&r.ok&&r.dup){toast('تم تسجيل نفس العملية قبل أقل من دقيقة');close()}
