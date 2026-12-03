@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=8;
+const APPV=9;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -201,7 +201,7 @@ function flagTxt2(p){
 
 function manualForm(bg,w,kind){
  const chips=k=>(k==='in'?['07:00','08:00','09:00','10:00']:['17:00','18:00','19:00','20:00','21:00']).map(t=>'<button type="button" class="tq" data-t="'+t+'">'+tm('2026-01-01T'+t+':00+02:00').replace(/^0/,'')+'</button>').join('');
- const dr=()=>{bg.querySelector('.sheet').innerHTML='<h3>إضافة '+(kind==='in'?'حضور':'انصراف')+' يدوي</h3><div class="sub">'+esc(w.name)+' · <bdi>'+w.day+'</bdi><br>يظهر في التقرير بعلامة "يدوي"</div><div class="seg" id="kd"><button type="button" data-k="in" class="'+(kind==='in'?'on':'')+'">حضور</button><button type="button" data-k="out" class="'+(kind==='out'?'on':'')+'">انصراف</button></div><label>الساعة</label><label class="tpick"><span>اضغط هنا لتحديد الوقت</span><input type="time" id="mt"><b id="tv">--:--</b></label><div class="hint" style="margin:6px 0">أو اختار وقت سريع:</div><div class="tqs">'+chips(kind)+'<button type="button" class="tq" data-t="now">الآن</button></div><div class="err" id="me"></div><button class="btn" id="ms">حفظ</button>';
+ const dr=()=>{bg.querySelector('.sheet').innerHTML='<h3>إضافة '+(kind==='in'?'حضور':'انصراف')+' يدوي</h3><div class="sub">'+esc(w.name)+' · <bdi>'+w.day+'</bdi><br>يظهر في التقرير بعلامة "يدوي"</div><div class="seg" id="kd"><button type="button" data-k="in" class="'+(kind==='in'?'on':'')+'">حضور</button><button type="button" data-k="out" class="'+(kind==='out'?'on':'')+'">انصراف</button></div><label>الساعة</label><div class="tpick"><span>اضغط هنا لتحديد الوقت</span><b id="tv">--:--</b><input type="time" id="mt"></div><div class="hint" style="margin:6px 0">أو اختار وقت سريع:</div><div class="tqs">'+chips(kind)+'<button type="button" class="tq" data-t="now">الآن</button></div><div class="err" id="me"></div><button class="btn" id="ms">حفظ</button>';
   const mt=bg.querySelector('#mt'),tv=bg.querySelector('#tv');
   const show=()=>{tv.textContent=mt.value?tm('2026-01-01T'+mt.value+':00+02:00'):'--:--';tv.classList.toggle('set',!!mt.value)};
   mt.oninput=mt.onchange=show;
