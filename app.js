@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=23;
+const APPV=24;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -174,8 +174,8 @@ function mySheet(e){
    cells.push('<b class="cd '+cls+(ds===t?' td':'')+'" data-day="'+ds+'"><span>'+d+'</span><em>'+ic+'</em></b>')}
   const reqT=reqH*(days+abn),diff=tot-reqT;
   const mn=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));
-  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px;text-align:center">'+jobPill(e.job)+'</div>':'')+'<div class="sub">ملخصي الشهري · المطلوب اليومي '+hm(reqH)+' ساعة</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="st b"><b>'+hm(tot)+'</b><span>ساعاتي</span></div><div class="st p" style="background:#f3e8fd;color:#8a3fc0"><b>'+hm(reqT)+'</b><span>المطلوب ('+(days+abn)+' يوم × '+hm(reqH)+')</span></div><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+((days+abn)?sg(diff):'—')+'</b><span>الفرق</span></div></div>'+(lateM?'<div class="hint" style="text-align:center;color:#d9730d;font-weight:600">تأخير: '+lateM+' دقيقة في '+lateN+' يوم</div>':'')+(inc?'<div class="hint" style="text-align:center">في '+inc+' يوم تسجيل ناقص (حضور من غير انصراف أو العكس) ومش بيتحسب في الفرق</div>':'')+'<div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ يوم كامل · ! تسجيل ناقص · إ إجازة (خارج المطلوب) · غ غياب (بيتحسب ناقص) · – بدون تسجيل'+(lvn?' · إجازات: '+lvn:'')+(abn?' · غياب: '+abn:'')+'<br>الفرق = ساعات الأيام الكاملة ناقص المطلوب عنها، بالسالب أو الموجب</div><button class="btn gh" id="cl" style="margin-top:6px">إغلاق</button>';
-  bg.querySelector('#cl').onclick=bg.close;
+  bg.querySelector('.sheet').innerHTML='<h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px;text-align:center">'+jobPill(e.job)+'</div>':'')+'<div class="sub">ملخصي الشهري · المطلوب اليومي '+hm(reqH)+' ساعة</div><div class="mnav"><button class="ico" id="pv">›</button><b>'+mn+'</b><button class="ico" id="nx">‹</button></div><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="st b"><b>'+hm(tot)+'</b><span>ساعاتي</span></div><div class="st p" style="background:#f3e8fd;color:#8a3fc0"><b>'+hm(reqT)+'</b><span>المطلوب ('+(days+abn)+' يوم × '+hm(reqH)+')</span></div><div class="st g"><b>'+days+'</b><span>أيام كاملة</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+((days+abn)?sg(diff):'—')+'</b><span>الفرق</span></div></div>'+(lateM?'<div class="hint" style="text-align:center;color:#d9730d;font-weight:600">تأخير: '+lateM+' دقيقة في '+lateN+' يوم</div>':'')+(inc?'<div class="hint" style="text-align:center">في '+inc+' يوم تسجيل ناقص (حضور من غير انصراف أو العكس) ومش بيتحسب في الفرق</div>':'')+'<div class="cal"><span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>'+cells.join('')+'</div><div class="hint">✓ يوم كامل · ! تسجيل ناقص · إ إجازة (خارج المطلوب) · غ غياب (بيتحسب ناقص) · – بدون تسجيل'+(lvn?' · إجازات: '+lvn:'')+(abn?' · غياب: '+abn:'')+'<br>الفرق = ساعات الأيام الكاملة ناقص المطلوب عنها، بالسالب أو الموجب</div><button class="btn" id="lq" style="background:#8a3fc0;margin-top:6px">طلب إجازة</button><button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>';
+  bg.querySelector('#cl').onclick=bg.close;bg.querySelector('#lq').onclick=()=>{bg.close();verifyThen(e.id,'leave')};
   const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
  draw()}
 function locPrompt(){if(LS.get('att_locdone'))return;sheet('<div class="bigav" style="background:var(--blsoft)">'+'<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'+'</div><h3>تفعيل الموقع</h3><div class="sub" style="line-height:1.8">التطبيق بيسجل مكان التليفون وقت الحضور والانصراف علشان يتأكد إنك في الفرع.<br>بعد ما تضغط الزرار، المتصفح هيسألك. اختار <b>"سماح"</b> (Allow).</div><button class="btn" id="lp">تفعيل الموقع</button><div class="err" id="le"></div><div style="text-align:center"><button class="lnk" id="ls">لاحقًا</button></div>',(bg,close)=>{bg.querySelector('#ls').onclick=close;bg.querySelector('#lp').onclick=async()=>{const p=await getLoc(12000);if(p){LS.set('att_locdone',1);close();toast('تم تفعيل الموقع')}else bg.querySelector('#le').textContent='لم يتم السماح بالموقع. افتح إعدادات الموقع للمتصفح واختار سماح لهذا الموقع ثم حاول مرة أخرى.'}})}
@@ -235,7 +235,17 @@ async function homeView(){
  const nowIn=e=>last.get(e.id)==='in',did=e=>seen.has(e.id);
  const tot=act.length,now=act.filter(nowIn).length,day=act.filter(did).length;
  body.innerHTML='<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div><div class="sum"><div class="big1"><b>'+tot+'</b><span>قوة الشركة (عدد الموظفين)</span></div><div><b style="color:var(--gr2)">'+now+'</b><span>حاضرون الآن</span></div><div><b>'+day+'</b><span>حضروا اليوم</span></div><div><b style="color:var(--rd)">'+(tot-day)+'</b><span>لم يسجلوا اليوم</span></div></div><div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="grp">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="gr" data-b="'+b.id+'"><span class="nm">'+esc(b.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">قوة الفرع '+be.length+'</span></span><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span><span class="chev">›</span></button>'}).join('')+'</div>';
- body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{M.rp.from=M.rp.to=today();M.rp.q='t';M.rp.branch=x.dataset.b;M.tab='rep';mShell()})}
+ body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{M.rp.from=M.rp.to=today();M.rp.q='t';M.rp.branch=x.dataset.b;M.tab='rep';mShell()});reqBanner(body)}
+async function reqBanner(body){let q=[];try{q=await api('/rest/v1/att_leave_requests?status=eq.pending&select=id,employee_id,day&order=day',{auth:true})||[]}catch(_){return}
+ if(!q.length)return;const d=document.createElement('button');d.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-radius:18px;padding:16px 18px;margin-bottom:14px;background:#fff0dc;color:#d9730d;font:inherit;font-size:17px;font-weight:700;cursor:pointer';
+ d.innerHTML='<span>طلبات إجازة جديدة</span><span style="background:#ff9500;color:#fff;border-radius:999px;min-width:30px;padding:2px 10px;text-align:center">'+q.length+'</span>';body.insertBefore(d,body.firstChild);d.onclick=()=>reqSheet(q)}
+function reqSheet(q){const fd=d=>new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+ let bg;const draw=()=>{bg.querySelector('.sheet').innerHTML='<h3>طلبات الإجازة</h3><div class="sub">'+(RO()?'عرض فقط: الموافقة للمالك':'وافق أو ارفض كل طلب')+'</div>'+(q.length?'<div class="grp">'+q.map((x,i)=>{const e=M.all.find(z=>z.id===x.employee_id)||{name:'موظف',branch_id:0};return '<div class="gr" style="cursor:default;flex-wrap:wrap;gap:8px"><span class="nm">'+esc(e.name)+'<small style="display:block;font-size:13px;color:var(--mut);font-weight:400">'+esc(bName(e.branch_id))+' · '+fd(x.day)+'</small></span>'+(RO()?'':'<button class="btn sm" data-ok="'+i+'" style="background:#1f9d4a;width:auto">موافقة</button><button class="btn sm rd" data-no="'+i+'" style="width:auto">رفض</button>')+'</div>'}).join('')+'</div>':'<div class="empty">مفيش طلبات</div>')+'<div class="err" id="er"></div><button class="btn gh" id="rc" style="margin-top:8px">إغلاق</button>';
+  bg.querySelector('#rc').onclick=()=>{bg.close();homeView()};
+  const act=async(i,ok)=>{const x=q[i];try{if(ok)await api('/rest/v1/att_leaves?on_conflict=employee_id,day',{method:'POST',auth:true,prefer:'resolution=merge-duplicates,return=minimal',body:[{employee_id:x.employee_id,day:x.day,kind:'leave'}]});
+    await api('/rest/v1/att_leave_requests?id=eq.'+x.id,{method:'PATCH',auth:true,body:{status:ok?'approved':'rejected',decided_at:new Date().toISOString()}});q.splice(i,1);if(ok)await loadBase();draw()}catch(_){bg.querySelector('#er').textContent='تعذر الحفظ'}};
+  bg.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>act(+b.dataset.ok,true));bg.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>act(+b.dataset.no,false))};
+ bg=sheet('');draw()}
 /* ---- report ---- */
 const PN={t:'اليوم',y:'أمس',w:'آخر ٧ أيام',c:'مخصص'};
 function setQ(q){const t=today();M.rp.q=q;if(q==='t')M.rp.from=M.rp.to=t;else if(q==='y')M.rp.from=M.rp.to=addDays(t,-1);else if(q==='w'){M.rp.from=addDays(t,-6);M.rp.to=t}}
@@ -530,7 +540,17 @@ async function faceScan(){
   setTimeout(loop,120)};
  loop()}
 function verFail(why,id){sheet('<div class="bigav" style="background:#fff1f0"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#ff3b30" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><h3>لم يتم التسجيل</h3><div class="sub">'+esc(why)+'<br>التسجيل لازم يتم بعد التعرف على وجهك.</div>'+(id?'<button class="btn" id="a1">إعادة المحاولة</button><div style="height:8px"></div>':'')+'<button class="btn gh" id="a2">إغلاق</button>',(bg,close)=>{const a1=bg.querySelector('#a1');if(a1)a1.onclick=()=>{close();verifyThen(id)};bg.querySelector('#a2').onclick=close})}
-async function verifyThen(id){
+async function leaveReq(id){const e=K.emps.find(x=>x.id===id);if(!e)return;
+ const stt={pending:['بانتظار الموافقة','#d9730d'],approved:['اتوافق عليها','#1f9d4a'],rejected:['اترفضت','#d93025']};
+ const fd=d=>new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+ const bg=sheet('<h3>طلب إجازة</h3><div class="sub">'+esc(e.name)+'</div><label>يوم الإجازة</label><input type="date" id="ld" min="'+today()+'" max="'+addDays(today(),60)+'" value="'+addDays(today(),1)+'"><div class="hint">الطلب بيوصل للمدير وهو اللي بيوافق. الإجازة بتتحسب بعد الموافقة بس.</div><div class="err" id="er"></div><button class="btn" id="ls" style="background:#8a3fc0">إرسال الطلب</button><div id="lh"></div><button class="btn gh" id="lc" style="margin-top:8px">إغلاق</button>');
+ bg.querySelector('#lc').onclick=bg.close;
+ const hist=async()=>{let r=[];try{r=await rpc('att_my_requests',{p_code:K.code,p_employee:id})||[]}catch(_){}bg.querySelector('#lh').innerHTML=r.length?'<div class="sectl">طلباتك</div><div class="grp">'+r.map(x=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><span>'+fd(x.day)+'</span><span style="flex:1"></span><span class="pill" style="color:'+stt[x.status][1]+'">'+stt[x.status][0]+'</span></div>').join('')+'</div>':''};
+ hist();
+ bg.querySelector('#ls').onclick=async()=>{const d=bg.querySelector('#ld').value,er=bg.querySelector('#er');er.textContent='';if(!d)return;const b=bg.querySelector('#ls');b.disabled=true;
+  try{const r=await rpc('att_request_leave',{p_code:K.code,p_employee:id,p_day:d});
+   if(r&&r.ok){toast('تم إرسال الطلب');hist()}else er.textContent=r&&r.err==='already'?'اليوم ده متسجل له إجازة أو غياب':r&&r.err==='date'?'اختار يوم من النهارده لحد ٦٠ يوم':'تعذر الإرسال'}catch(_){er.textContent='تعذر الإرسال، تأكد من الإنترنت'}b.disabled=false}}
+async function verifyThen(id,mode){
  if(K.busy)return;const e=K.emps.find(x=>x.id===id);if(!e)return;
  if(!await camPrompt())return;
  let cam;try{cam=await camOverlay('تأكيد الوجه: '+e.name.split(' ')[0])}catch(x){return toast(camErrTxt(x))}
@@ -557,7 +577,7 @@ async function verifyThen(id){
   if(streak>=3){const ee=ear(r.landmarks.positions);maxE=Math.max(maxE,ee);minE=Math.min(minE,ee);
    if(!blinkSeen&&maxE>.2&&minE<maxE*.68&&ee>minE*1.18)blinkSeen=true;
    cam.oval('#34c759');
-   if(blinkSeen){const b=await snap(cam.video);cam.stop();return empSheet(id,null,{blob:b})}
+   if(blinkSeen){const b=await snap(cam.video);cam.stop();return mode==='leave'?leaveReq(id):empSheet(id,null,{blob:b})}
    cam.say('أهلًا '+e.name.split(' ')[0],'ارمش بعينك مرة واحدة للتأكيد','#9be7ad');
    if(Date.now()-t0>40000){cam.stop();return verFail('لم يتم التأكد من الرمش',id)}}
   else cam.say('جاري التعرف…','ثبّت وجهك');
