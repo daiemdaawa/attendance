@@ -1,4 +1,4 @@
-const CACHE='att-shell-v1-30',CDN='att-cdn-v1';
+const CACHE='att-shell-v1-31',CDN='att-cdn-v1';
 const SHELL=['./','./index.html','./app.js?v=16','./config.js?v=16','./manifest.webmanifest?v=14','./logo.jpg','./mark.png','./icon-v14-192.png','./icon-v14-512.png','./icon-v14-maskable.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==CDN).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
