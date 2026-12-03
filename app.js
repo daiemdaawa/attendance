@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=12;
+const APPV=13;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -270,7 +270,7 @@ async function usrView(){
  while(wrap.firstChild)body.appendChild(wrap.firstChild);
  const me=((AUTH&&AUTH.email)||'').toLowerCase();let L=[];
  const draw=async()=>{try{L=await api('/rest/v1/att_managers?select=*&order=email',{auth:true})||[]}catch(_){document.getElementById('ul').innerHTML='<div class="empty">تعذر التحميل</div>';return}
-  document.getElementById('ul').innerHTML='<div class="grp">'+L.map(u=>'<button class="gr" data-u="'+esc(u.email)+'"><span class="nm" style="direction:ltr;text-align:right;font-size:15px">'+esc(u.email)+(u.email.toLowerCase()===me?'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">أنت</span>':'')+'</span><span class="pill '+(u.role==='owner'?'in':'')+'">'+esc(RN[u.role]||u.role)+'</span><span class="chev">›</span></button>').join('')+'</div>';
+  document.getElementById('ul').innerHTML='<div class="grp">'+L.map(u=>'<button class="gr" data-u="'+esc(u.email)+'"><span class="nm" style="direction:ltr;text-align:right;font-size:14px;min-width:0;overflow-wrap:anywhere">'+esc(u.email)+(u.email.toLowerCase()===me?'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">أنت</span>':'')+'</span><span class="pill '+(u.role==='owner'?'in':'')+'">'+(u.role==='owner'?'مالك':'حسابات')+'</span><span class="chev">›</span></button>').join('')+'</div>';
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>edit(L.find(x=>x.email===b.dataset.u)))};
  const seg=r=>'<div class="seg" id="rs"><button type="button" data-r="accounts" class="'+(r==='accounts'?'on':'')+'">حسابات (عرض فقط)</button><button type="button" data-r="owner" class="'+(r==='owner'?'on':'')+'">مالك</button></div>';
  const bindSeg=bg=>{bg.querySelectorAll('#rs button').forEach(b=>b.onclick=()=>{bg.querySelectorAll('#rs button').forEach(x=>x.classList.remove('on'));b.classList.add('on')})};
