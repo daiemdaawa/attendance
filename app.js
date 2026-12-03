@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=11;
+const APPV=12;
 /* ---------- api ---------- */
 let AUTH=LS.get('att_auth');
 async function api(path,opt){opt=opt||{};const h={apikey:KEY,'Content-Type':'application/json'};
@@ -133,13 +133,15 @@ function mLogin(msg,bad){
 async function loadBase(){const [b,e]=await Promise.all([api('/rest/v1/att_branches?select=*&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true})]);M.branches=b;M.emps=e;if(!M.eb&&b.length)M.eb=String(b[0].id)}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
- const T=RO()?[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['emp','الموظفين'],['set','الإعدادات']]:[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['emp','الموظفين'],['br','الفروع'],['set','الإعدادات']];if(RO()&&M.tab==='br')M.tab='home';
- $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(M.tab===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
+ const T=RO()?[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['emp','الموظفين'],['set','الإعدادات']]:[['home','الرئيسية'],['rep','الحضور'],['sum','الملخص'],['set','الإعدادات']];if(RO()&&(M.tab==='br'||M.tab==='usr'))M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
+ $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
-  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',set:'الإعدادات'}[M.tab];
- ({home:homeView,rep:repView,sum:sumView,emp:empView,br:brView,set:setView})[M.tab]();if(M.tab==='home')addInstallBanner()}
+  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات'}[M.tab];
+ ({home:homeView,rep:repView,sum:sumView,emp:empView,br:brView,usr:usrView,set:setView})[M.tab]();if(!RO()&&['emp','br','usr'].includes(M.tab)){const bb=document.createElement('button');bb.className='btn sm gh';bb.style.marginBottom='12px';bb.textContent='‹ رجوع للإعدادات';bb.onclick=()=>{M.tab='set';mShell()};const bd=document.getElementById('body');bd.insertBefore(bb,bd.firstChild)}if(M.tab==='home')addInstallBanner()}
 function setView(){const body=document.getElementById('body');const em=(AUTH&&AUTH.email)||'';
- body.innerHTML='<div class="sectl">التطبيق</div><div class="grp"><button class="gr" id="s1"><span class="av" style="background:var(--blsoft)">⬇</span><span class="nm">تثبيت التطبيق على التليفون<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(isStandalone()?'مثبّت بالفعل ✓':'يظهر على الشاشة الرئيسية')+'</span></span><span class="chev">›</span></button><button class="gr" id="s2"><span class="av" style="background:var(--grsoft)">⟳</span><span class="nm">تحديث التطبيق<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">لو الشكل أو الأرقام مش محدّثة</span></span><span class="chev">›</span></button></div><div class="sectl">الحساب</div><div class="grp"><div class="gr" style="cursor:default"><span class="nm" style="font-size:15px">مسجّل الدخول كـ<span style="display:block;font-size:13px;color:var(--mut);font-weight:400;direction:ltr;text-align:right">'+esc(em)+'</span></span><span class="pill '+(RO()?'':'in')+'">'+(RO()?'حسابات · عرض فقط':'مالك')+'</span></div></div><div style="height:14px"></div><button class="btn rd" id="s3">تسجيل الخروج</button><div class="hint" style="text-align:center">صناع السعادة · الإصدار '+APPV+'</div>';
+ const ADD=RO()?'':'<div class="sectl">إضافات (للمالك فقط)</div><div class="grp"><button class="gr" data-go="usr"><span class="av" style="background:var(--pusoft);color:#8a3fc0">👤</span><span class="nm">المستخدمون والصلاحيات<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">مالك أو حسابات (عرض فقط)</span></span><span class="chev">›</span></button><button class="gr" data-go="br"><span class="av" style="background:var(--tlsoft);color:#16808f">📍</span><span class="nm">الفروع<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">أكواد الفروع وموقع كل فرع</span></span><span class="chev">›</span></button><button class="gr" data-go="emp"><span class="av" style="background:var(--orsoft);color:#c25e00">👥</span><span class="nm">الموظفين<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">إضافة وتعديل ونقل وتسجيل الوجه</span></span><span class="chev">›</span></button></div>';
+ body.innerHTML=ADD+'<div class="sectl">التطبيق</div><div class="grp"><button class="gr" id="s1"><span class="av" style="background:var(--blsoft)">⬇</span><span class="nm">تثبيت التطبيق على التليفون<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(isStandalone()?'مثبّت بالفعل ✓':'يظهر على الشاشة الرئيسية')+'</span></span><span class="chev">›</span></button><button class="gr" id="s2"><span class="av" style="background:var(--grsoft)">⟳</span><span class="nm">تحديث التطبيق<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">لو الشكل أو الأرقام مش محدّثة</span></span><span class="chev">›</span></button></div><div class="sectl">الحساب</div><div class="grp"><div class="gr" style="cursor:default"><span class="nm" style="font-size:15px">مسجّل الدخول كـ<span style="display:block;font-size:13px;color:var(--mut);font-weight:400;direction:ltr;text-align:right">'+esc(em)+'</span></span><span class="pill '+(RO()?'':'in')+'">'+(RO()?'حسابات · عرض فقط':'مالك')+'</span></div></div><div style="height:14px"></div><button class="btn rd" id="s3">تسجيل الخروج</button><div class="hint" style="text-align:center">صناع السعادة · الإصدار '+APPV+'</div>';
+ body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{M.tab=b.dataset.go;mShell()});
  document.getElementById('s1').onclick=doInstall;
  document.getElementById('s2').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(g=>g.unregister()))}catch(_){}location.replace(location.pathname+'?u='+Date.now()+location.hash)};
  document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');manager()}}}
@@ -259,6 +261,30 @@ async function pruneOld(force){
    n+=todo.length;if(todo.length<200)break}
  }catch(e){LS.del('att_prune');return 'err '+e.message}
  return 'deleted '+n}
+
+/* ---- users & permissions (owner) ---- */
+const RN={owner:'مالك',accounts:'حسابات (عرض فقط)'};
+async function usrView(){
+ if(RO())return;const body=document.getElementById('body');
+ const wrap=document.createElement('div');wrap.innerHTML='<div class="info"><h4>الصلاحيات</h4><p class="hint" style="margin:0"><b>مالك</b>: كل حاجة (إضافة وتعديل وحذف الموظفين والفروع والتسجيلات والمستخدمين).<br><b>حسابات</b>: يشوف كل التقارير والملخص ويحمّل Excel، من غير أي تعديل.</p></div><div class="row" style="margin:14px 0"><button class="btn sm" id="ua">+ إضافة مستخدم</button></div><div id="ul"><div class="empty">جاري التحميل…</div></div>';
+ while(wrap.firstChild)body.appendChild(wrap.firstChild);
+ const me=((AUTH&&AUTH.email)||'').toLowerCase();let L=[];
+ const draw=async()=>{try{L=await api('/rest/v1/att_managers?select=*&order=email',{auth:true})||[]}catch(_){document.getElementById('ul').innerHTML='<div class="empty">تعذر التحميل</div>';return}
+  document.getElementById('ul').innerHTML='<div class="grp">'+L.map(u=>'<button class="gr" data-u="'+esc(u.email)+'"><span class="nm" style="direction:ltr;text-align:right;font-size:15px">'+esc(u.email)+(u.email.toLowerCase()===me?'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">أنت</span>':'')+'</span><span class="pill '+(u.role==='owner'?'in':'')+'">'+esc(RN[u.role]||u.role)+'</span><span class="chev">›</span></button>').join('')+'</div>';
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>edit(L.find(x=>x.email===b.dataset.u)))};
+ const seg=r=>'<div class="seg" id="rs"><button type="button" data-r="accounts" class="'+(r==='accounts'?'on':'')+'">حسابات (عرض فقط)</button><button type="button" data-r="owner" class="'+(r==='owner'?'on':'')+'">مالك</button></div>';
+ const bindSeg=bg=>{bg.querySelectorAll('#rs button').forEach(b=>b.onclick=()=>{bg.querySelectorAll('#rs button').forEach(x=>x.classList.remove('on'));b.classList.add('on')})};
+ const roleOf=bg=>bg.querySelector('#rs .on').dataset.r;
+ const edit=u=>{const self=u.email.toLowerCase()===me;sheet('<h3 style="direction:ltr;text-align:right">'+esc(u.email)+'</h3><div class="sub">'+(self?'ده حسابك. مينفعش تغيّر صلاحيتك أو تمسح نفسك.':'غيّر الصلاحية أو امسح المستخدم')+'</div>'+(self?'':seg(u.role)+'<button class="btn" id="sv" style="margin-top:14px">حفظ</button><button class="btn rd" id="dl" style="margin-top:8px">حذف المستخدم</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button><div class="hint" id="er" style="color:var(--rd)"></div>',(bg,close)=>{
+   bg.querySelector('#cl').onclick=close;if(self)return;bindSeg(bg);
+   bg.querySelector('#sv').onclick=async()=>{try{await api('/rest/v1/att_managers?email=eq.'+encodeURIComponent(u.email),{method:'PATCH',auth:true,body:{role:roleOf(bg)}});close();toast('تم الحفظ');draw()}catch(_){bg.querySelector('#er').textContent='تعذر الحفظ'}};
+   bg.querySelector('#dl').onclick=async()=>{if(!await confirmBox('حذف '+u.email+'؟ مش هيقدر يدخل تاني.','حذف'))return;try{await api('/rest/v1/att_managers?email=eq.'+encodeURIComponent(u.email),{method:'DELETE',auth:true});close();toast('تم الحذف');draw()}catch(_){toast('تعذر الحذف')}}})};
+ document.getElementById('ua').onclick=()=>sheet('<h3>مستخدم جديد</h3><div class="sub">اكتب الإيميل واختار الصلاحية</div><label>الإيميل</label><input id="em" type="email" dir="ltr" placeholder="name@gmail.com" autocomplete="off">'+'<label>الصلاحية</label>'+seg('accounts')+'<button class="btn" id="sv" style="margin-top:14px">إضافة</button><button class="btn gh" id="cl" style="margin-top:8px">إلغاء</button><div class="hint" id="er" style="color:var(--rd)"></div>',(bg,close)=>{
+  bg.querySelector('#cl').onclick=close;bindSeg(bg);
+  bg.querySelector('#sv').onclick=async()=>{const e=bg.querySelector('#em').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){bg.querySelector('#er').textContent='اكتب إيميل صحيح';return}
+   try{await api('/rest/v1/att_managers',{method:'POST',auth:true,body:{email:e,role:roleOf(bg)}});close();draw();sheet('<div class="bigav" style="background:var(--grsoft);color:var(--gr2)">✓</div><h3>اتضاف</h3><div class="sub" style="line-height:1.8">الإيميل <bdi>'+esc(e)+'</bdi> اتسجّل بصلاحية '+esc(RN[roleOf(bg)])+'.<br>باقي خطوة واحدة: إنشاء كلمة السر. كلّم المساعد على واتساب وقوله "اعمل حساب للإيميل ده"، وكلمة السر هتوصلك برابط آمن (مش في المحادثة).</div><button class="btn" id="ok">تمام</button>',(b2,c2)=>{b2.querySelector('#ok').onclick=c2})}
+   catch(_){bg.querySelector('#er').textContent='الإيميل موجود بالفعل أو تعذر الحفظ'}}});
+ draw()}
 /* ---- employees ---- */
 function empView(){const body=document.getElementById('body');
  const list=M.emps.filter(e=>String(e.branch_id)===M.eb);
