@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=34;
+const APPV=35;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -69,8 +69,8 @@ const cairoDay=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).for
 const newCid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 let PEND=[],SYNCING=false;
 async function loadPend(){try{PEND=await OB.all()}catch(_){}applyPend();updPend()}
-function applyPend(){const base=K.base||[];const today=cairoDay(new Date());
- K.emps=base.map(e=>{const l=PEND.filter(p=>p.emp===e.id&&p.st!=='f'&&cairoDay(new Date(p.at))===today).sort((a,b)=>a.at<b.at?1:-1)[0];return l?Object.assign({},e,{last_kind:l.kind,last_at:l.at}):e})}
+function applyPend(){const base=K.base||[];const today=cairoDay(new Date());const pb=K.phb||{};
+ K.emps=base.map(e=>{const l=PEND.filter(p=>p.emp===e.id&&p.st!=='f'&&cairoDay(new Date(p.at))===today).sort((a,b)=>a.at<b.at?1:-1)[0];const o=l?Object.assign({},e,{last_kind:l.kind,last_at:l.at}):Object.assign({},e);if(pb[e.id])o.photo_b64=pb[e.id];return o})}
 function updPend(){const w=document.querySelector('.wrap');if(!w||!document.getElementById('scan'))return;let d=document.getElementById('pd');
  const n=PEND.filter(p=>p.st!=='f').length,f=PEND.filter(p=>p.st==='f').length,off=navigator.onLine===false;
  if(!n&&!f&&!off){if(d)d.remove();return}
@@ -104,12 +104,13 @@ if(!window.__attSync){window.__attSync=1;window.addEventListener('online',()=>{u
 async function kiosk(){
  if(clockT){clearInterval(clockT);clockT=null}
  if(!K.code){return linkScreen()}
+ const pc=LS.get('att_phb');if(pc&&pc.code===K.code)K.phb=pc.m;
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="bn">'+esc(K.branch||'')+'</h1></div></div></div><div class="wrap" id="kw">'+(K.tab==='rep'?'<div id="list"><div class="empty">جاري التحميل…</div></div></div>'+KTABS()+'<div hidden>':'')+'<div class="clock"><div><span id="dt"></span><div style="font-size:13px;opacity:.8;margin-top:2px">'+esc(K.tab==='out'?'اختار اسمك علشان تسجل انصرافك':'اختار اسمك علشان تسجل')+'</div></div><b id="clk"></b></div><button class="scanbtn" id="scan"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 17c.8-2 2.4-3 4.5-3s3.7 1 4.5 3"/></svg><span>'+(K.tab==='out'?'سجّل انصرافك بوجهك':'سجّل بوجهك')+'<small>قف أمام الكاميرا وارمش مرة</small></span></button><div class="orl"><i></i>أو اختار اسمك<i></i></div><div id="list"><div class="empty">جاري التحميل…</div></div></div>'+(K.tab==='rep'?'</div>':KTABS());
  const tick=()=>{const c=document.getElementById('clk');if(!c){clearInterval(clockT);return}const tt=tm(new Date().toISOString()).split(' ');c.innerHTML=tt[0]+' <i style="font-size:16px;font-style:normal;opacity:.85">'+(tt[1]||'')+'</i>';document.getElementById('dt').textContent=fDW.format(new Date())};
  tick();clockT=setInterval(tick,15000);
  {const sc=document.getElementById('scan');if(sc&&sc.offsetParent!==null||K.tab!=='rep')sc.onclick=faceScan}kBind();
  
- await loadEmps();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(false){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
+ await loadEmps();loadKioskPhotos();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(false){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
 }
 async function loadEmps(){
  const c=LS.get('att_oc');
@@ -121,6 +122,7 @@ async function loadEmps(){
   try{LS.set('att_oc',{code:K.code,day:cairoDay(new Date()),r:r})}catch(_){}
   K.base=r.employees||[];await loadPendQuiet();applyPend();drawList();updPend();flushOut();warmFaces()}
  catch(e){await loadPendQuiet();applyPend();if(K.base&&K.base.length){drawList();updPend()}else{const l=document.getElementById('list');if(l)l.innerHTML='<div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" id="rt">إعادة المحاولة</button></div>';const b=document.getElementById('rt');if(b)b.onclick=loadEmps}}}
+async function loadKioskPhotos(){if(!K.code)return;try{const r=await rpc('att_kiosk_photos',{p_code:K.code});if(r&&r.length!==undefined){const m={};r.forEach(x=>{if(x&&x.b64)m[x.id]=x.b64});K.phb=m;try{LS.set('att_phb',{code:K.code,m:m})}catch(_){}applyPend();drawList()}}catch(_){}}
 function warmFaces(){if(K.warm)return;K.warm=1;setTimeout(async()=>{try{const r=await rpc('att_faces',{p_code:K.code});if(r)LS.set('att_fc',{code:K.code,r:r})}catch(_){}
   try{if(!LS.get('att_fa_warm')&&navigator.serviceWorker&&navigator.serviceWorker.controller){await loadFace();LS.set('att_fa_warm',1)}}catch(_){}},6000)}
 const ICOUT='<path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/>',ICPWR='<path d="M18.36 6.64a9 9 0 11-12.73 0M12 2v10"/>';
@@ -217,7 +219,7 @@ function mLogin(msg,bad){
   try{const j=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value}});saveAuth(j);manager()}
   catch(e){er.textContent=e.status===400?'البريد أو كلمة المرور غير صحيحة':'تعذر الدخول، تأكد من الاتصال';b.disabled=false}};
  document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')go()}}
-async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id)}
+async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id);await signPhotos(e.map(x=>x.photo))}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
  const T=ROLE==='area'?[['home','الرئيسية']]:(RO()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]:[['home','الرئيسية'],['sum','الملخص'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&M.tab!=='home')M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
@@ -329,7 +331,7 @@ function rowSheet(w){
   bg.querySelector('#cl').onclick=bg.close;
   bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('حذف هذا التسجيل؟ لا يمكن التراجع.','حذف'))return;try{await api('/rest/v1/att_punches?id=eq.'+b.dataset.d,{method:'DELETE',auth:true});toast('تم الحذف');bg.close();await repView()}catch(_){toast('تعذر الحذف')}});
   if(RO()){bg.querySelectorAll('[data-d]').forEach(x=>x.remove());const am=bg.querySelector('#am');if(am)am.remove();return}bg.querySelector('#am').onclick=()=>manualForm(bg,w,'in')};
- const bg=sheet('');draw(bg)}
+ const bg=sheet('');const go=()=>draw(bg);signPhotos((w.ps||[]).map(p=>p.photo)).then(go).catch(go)}
 
 /* ---- accounts summary ---- */
 M.sm={q:'m',from:null,to:null,branch:'',emp:'',rows:[]};
@@ -560,8 +562,17 @@ const FA_BASE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
 let FA_P=null;
 let FA_MISS=0,FA_SW=false;async function fbk(r){if(r){FA_MISS=0;return}FA_MISS++;if(FA_MISS>=15&&!FA_SW&&faceapi.tf.getBackend()==='webgl'){FA_SW=true;try{await faceapi.tf.setBackend('cpu');await faceapi.tf.ready()}catch(_){}}}
 function loadFace(){if(FA_P)return FA_P;FA_P=new Promise((res,rej)=>{const s=document.createElement('script');s.src=FA_BASE+'dist/face-api.js';s.onload=async()=>{try{const u=FA_BASE+'model/';await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(u),faceapi.nets.faceLandmark68Net.loadFromUri(u),faceapi.nets.faceRecognitionNet.loadFromUri(u)]);res()}catch(e){rej(e)}};s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)});FA_P.catch(()=>{FA_P=null});return FA_P}
-const PH_URL=n=>n?URL_+'/storage/v1/object/public/att-photos/'+n:'';
-function avHtml(e,cls){return e&&e.photo?'<span class="'+(cls||'av')+'" style="background:#eee url('+PH_URL(e.photo)+') center/cover;color:transparent">.</span>':'<span class="'+(cls||'av')+'">'+esc(initial(e?e.name:'?'))+'</span>'}
+const PHC={};
+async function signPhotos(names){const now=Date.now(),need=[];(names||[]).forEach(n=>{if(n&&String(n).length>3&&(!PHC[n]||PHC[n].exp<now+12e4)&&need.indexOf(n)<0)need.push(n)});
+ if(!need.length||!AUTH||!AUTH.access_token)return;
+ try{await ensureTok();const h={'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+AUTH.access_token};
+  const r=await fetch(URL_+'/storage/v1/object/sign/att-photos',{method:'POST',headers:h,body:JSON.stringify({expiresIn:3600,paths:need})});
+  if(!r.ok)return;const j=await r.json();
+  (j||[]).forEach(x=>{if(x&&x.signedURL&&x.path)PHC[x.path]={u:URL_+'/storage/v1'+x.signedURL,exp:now+354e4}})}catch(_){}}
+const PH_URL=n=>{const c=n&&PHC[n];return c&&c.u?c.u:''};
+function phSrc(e){if(!e)return'';if(e.photo_b64)return'data:image/jpeg;base64,'+e.photo_b64;return PH_URL(e.photo)}
+function avHtml(e,cls){const s=phSrc(e);return s?'<span class="'+(cls||'av')+'" style="background:#eee url('+s+') center/cover;color:transparent">.</span>':'<span class="'+(cls||'av')+'">'+esc(initial(e?e.name:'?'))+'</span>'}
+function blobB64(b){return new Promise(res=>{try{const f=new FileReader();f.onload=()=>{const s=String(f.result||'');res(s.slice(s.indexOf(',')+1)||null)};f.onerror=()=>res(null);f.readAsDataURL(b)}catch(_){res(null)}})}
 function rndName(p){const a=new Uint8Array(12);crypto.getRandomValues(a);return p+'_'+Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')+'.jpg'}
 async function upPhoto(blob,prefix){if(!blob)return null;const n=rndName(prefix);try{const h={apikey:KEY,'Content-Type':'image/jpeg','x-upsert':'false'};if(AUTH&&AUTH.access_token&&prefix==='e'){await ensureTok();h.Authorization='Bearer '+AUTH.access_token}
  const r=await fetch(URL_+'/storage/v1/object/att-photos/'+n,{method:'POST',headers:h,body:blob});return r.ok?n:null}catch(_){return null}}
@@ -696,7 +707,7 @@ async function enrollFace(e,after){
    got.push(Array.from(r.descriptor,x=>+x.toFixed(4)));last=Date.now();cam.oval('#34c759');setTimeout(()=>cam.oval('rgba(255,255,255,.7)'),300);
    if(r.detection.score>bestS){bestS=r.detection.score;best=await snap(cam.video)}
    cam.say('لقطة '+got.length+' من 5','حرّك وجهك قليلًا');
-   if(got.length>=5){cam.say('جاري الحفظ…','');const ph=await upPhoto(best,'e');cam.stop();
+   if(got.length>=5){cam.say('جاري الحفظ…','');const ph=await upPhoto(best,'e');cam.stop();try{const b64=ph?await blobB64(best):null;if(b64)await rpc('att_set_emp_photo',{p_emp:e.id,p_b64:b64},true)}catch(_){}
     try{await api('/rest/v1/att_employees?id=eq.'+e.id,{method:'PATCH',auth:true,body:{face:{d:got,v:1},photo:ph||e.photo||null}});toast('تم حفظ وجه '+e.name);await loadBase();if(after)after()}catch(_){toast('تعذر الحفظ')}return}}
   else if(!r)cam.say('انظر إلى الكاميرا مباشرة','لا يظهر وجه واضح. حسّن الإضاءة.');
   setTimeout(loop,150)};
