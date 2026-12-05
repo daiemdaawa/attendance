@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=36;
+const APPV=37;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -123,6 +123,9 @@ async function loadEmps(){
   K.base=r.employees||[];await loadPendQuiet();applyPend();drawList();updPend();flushOut()}
  catch(e){await loadPendQuiet();applyPend();if(K.base&&K.base.length){drawList();updPend()}else{const l=document.getElementById('list');if(l)l.innerHTML='<div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" id="rt">إعادة المحاولة</button></div>';const b=document.getElementById('rt');if(b)b.onclick=loadEmps}}}
 async function loadKioskPhotos(){if(!K.code)return;try{const r=await rpc('att_kiosk_photos',{p_code:K.code});if(r&&r.length!==undefined){const m={};r.forEach(x=>{if(x&&x.b64)m[x.id]=x.b64});K.phb=m;try{LS.set('att_phb',{code:K.code,m:m})}catch(_){}applyPend();drawList()}}catch(_){}}
+const ICOUT='<path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/>',ICPWR='<path d="M18.36 6.64a9 9 0 11-12.73 0M12 2v10"/>';
+const KTABS=()=>'<div class="tabs noprint"><div><button data-kt="home" data-t="home" class="'+(K.tab==='home'?'on':'')+'">'+svg(IC.home)+'التسجيل</button><button data-kt="out" data-t="out" class="'+(K.tab==='out'?'on':'')+'">'+svg(ICOUT)+'تسجيل خروج</button><button data-kt="rep" data-t="rep" class="'+(K.tab==='rep'?'on':'')+'">'+svg(IC.rep)+'سجل الفرع</button><button data-kt="exit" data-t="exit">'+svg(ICPWR)+'خروج</button></div></div>';
+function kBind(){document.querySelectorAll('.tabs [data-kt]').forEach(b=>b.onclick=()=>{if(b.dataset.kt==='exit')return kioskSettings();if(K.tab===b.dataset.kt)return;K.tab=b.dataset.kt;kiosk()})}
 function drawLog(){const l=document.getElementById('list');if(!l)return;
  const E=K.emps;const inN=E.filter(e=>e.last_kind==='in').length,outN=E.filter(e=>e.last_kind==='out').length,noN=E.filter(e=>!e.last_kind).length;
  const card=e=>{const k=e.last_kind;const st=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'<span class="pill">لم يسجل اليوم</span>';
