@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=38;
+const APPV=39;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -196,7 +196,7 @@ function kioskSettings(){sheet('<h3>إعدادات الجهاز</h3><div class="
  bg.querySelector('#ui').onclick=()=>{close();doInstall()};bg.querySelector('#ub').onclick=()=>{if(bg.querySelector('#uc').value.trim()===K.code){LS.del('att_code');LS.del('att_branch');K.code=null;close();kiosk()}else bg.querySelector('#ue').textContent='الكود غير صحيح'}})}
 /* ======================= MANAGER ======================= */
 let M={tab:'home',branches:[],emps:[],rp:{from:null,to:null,branch:'',q:'t'},rows:[],punches:[],eb:''};
-const IC={sum:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',rep:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',emp:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.6M18 14.5c2 .7 3 2.6 3 5.5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',br:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};
+const IC={sum:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',rep:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',emp:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.6M18 14.5c2 .7 3 2.6 3 5.5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',br:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',cls:'<path d="M20 6L9 17l-5-5"/>'};
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const fCM=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false});
 function lateOf(st,gr,iso){if(!st||!iso)return 0;const a=String(st).split(':');const sm=(+a[0])*60+(+a[1]||0);const b=fCM.format(new Date(iso)).split(':');const im=(+b[0]%24)*60+(+b[1]);const d=im-sm;return d>(+gr||0)?d:0}
@@ -220,11 +220,11 @@ function mLogin(msg,bad){
 async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id);await signPhotos(e.map(x=>x.photo))}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
- const T=ROLE==='area'?[['home','الرئيسية']]:(RO()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]:[['home','الرئيسية'],['sum','الملخص'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&M.tab!=='home')M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
+ const T=ROLE==='area'?[['home','الرئيسية']]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التقفيل']]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]):[['home','الرئيسية'],['sum','الملخص'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&M.tab!=='home')M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
-  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات'}[M.tab];
- ({home:homeView,rep:repView,sum:sumView,emp:empView,br:brView,usr:usrView,set:setView})[M.tab]();if(!RO()&&['emp','br','usr'].includes(M.tab)){const bb=document.createElement('button');bb.className='btn sm gh';bb.style.marginBottom='12px';bb.textContent='‹ رجوع للإعدادات';bb.onclick=()=>{M.tab='set';mShell()};const bd=document.getElementById('body');bd.insertBefore(bb,bd.firstChild)}if(M.tab==='home')addInstallBanner()}
+  document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات',cls:'تقفيل اليوم'}[M.tab];
+ ({home:homeView,rep:repView,sum:sumView,emp:empView,br:brView,usr:usrView,set:setView,cls:clsView})[M.tab]();if(!RO()&&['emp','br','usr'].includes(M.tab)){const bb=document.createElement('button');bb.className='btn sm gh';bb.style.marginBottom='12px';bb.textContent='‹ رجوع للإعدادات';bb.onclick=()=>{M.tab='set';mShell()};const bd=document.getElementById('body');bd.insertBefore(bb,bd.firstChild)}if(M.tab==='home')addInstallBanner()}
 function setView(){const body=document.getElementById('body');const em=(AUTH&&AUTH.email)||'';
  const ADD=RO()?'':'<div class="sectl">إضافات (للمالك فقط)</div><div class="grp"><button class="gr" data-go="usr"><span class="av" style="background:var(--pusoft);color:#8a3fc0">👤</span><span class="nm">المستخدمون والصلاحيات<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">مالك أو حسابات (عرض فقط)</span></span><span class="chev">›</span></button><button class="gr" data-go="br"><span class="av" style="background:var(--tlsoft);color:#16808f">📍</span><span class="nm">الفروع<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">أكواد الفروع وموقع كل فرع</span></span><span class="chev">›</span></button><button class="gr" data-go="emp"><span class="av" style="background:var(--orsoft);color:#c25e00">👥</span><span class="nm">الموظفين<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">إضافة وتعديل ونقل</span></span><span class="chev">›</span></button></div>';
  let _th='auto';try{_th=JSON.parse(localStorage.getItem('att_theme')||'"auto"')}catch(_){}
@@ -234,6 +234,48 @@ function setView(){const body=document.getElementById('body');const em=(AUTH&&AU
  document.getElementById('s1').onclick=doInstall;
  body.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{localStorage.setItem('att_theme',JSON.stringify(b.dataset.th));applyTheme();setView()});
  document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');manager()}}}
+
+/* ---- cameras: day close ---- */
+let CLS={br:null,day:null,data:null};
+const hmC=iso=>{if(!iso)return'—';return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))};
+function clsBranches(){const b=(MGR&&Array.isArray(MGR.branch_ids))?MGR.branch_ids.map(Number):[];return b.length?M.branches.filter(x=>b.indexOf(x.id)>=0):M.branches}
+const clsDayTxt=d=>fDW.format(new Date(d+'T12:00:00'));
+async function clsView(){
+ const body=document.getElementById('body');if(!CLS.day)CLS.day=today();
+ const brs=clsBranches();if(!CLS.br&&brs.length)CLS.br=brs[0].id;
+ if(!CLS.br){body.innerHTML='<div class="empty">مفيش فرع مربوط بحسابك</div>';return}
+ body.innerHTML='<div class="empty">جاري التحميل…</div>';
+ let d;try{d=await rpc('att_day_punches',{p_branch:CLS.br,p_day:CLS.day},true)}catch(_){body.innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}
+ if(!d)d={};CLS.data=d;
+ const cl=d.close||null;
+ const rows=(d.punches||[]).map(e=>{
+  const fx=+e.fixes||0;
+  const ed=k=>{const pid=k==='in'?e.in_id:e.out_id;return pid&&!cl?'<button class="ico" data-ed="'+k+'" data-eid="'+e.id+'">✎</button>':''};
+  return '<div class="gr" style="cursor:default"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+(fx?' <i style="font-style:normal;font-size:11px;color:#b26b00">معدل</i>':'')+'<span style="display:block;font-size:12px;color:var(--mut)">حضور '+hmC(e.in_at)+' · انصراف '+hmC(e.out_at)+'</span></span><span style="display:flex;gap:4px">'+ed('in')+ed('out')+'</span></div>'}).join('');
+ const fxRows=(d.fixes||[]).map(f=>'<div class="gr" style="cursor:default"><span class="av" style="background:#fff3e0">✎</span><span class="nm">'+esc(f.employee_name)+'<span style="display:block;font-size:12px;color:var(--mut)">'+(f.old_kind==='in'?'حضور':'انصراف')+' '+hmC(f.old_at)+' ← '+(f.new_kind==='in'?'حضور':'انصراف')+' '+hmC(f.new_at)+'</span></span><span style="font-size:11px;color:var(--mut);text-align:left">'+esc(f.by_email||'')+'<br>'+tm(f.created_at)+'</span></div>').join('');
+ const sel=brs.length>1?'<label>الفرع</label><select id="cbs">'+brs.map(b=>'<option value="'+b.id+'"'+(b.id===CLS.br?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>':'';
+ const banner=cl?'<div style="background:#e7f8ec;color:#1a7f37;padding:14px 16px;border-radius:16px;margin-bottom:10px;font-size:13px;line-height:1.8"><b>اليوم مقفول ✓</b><br>'+esc(cl.closed_by||'')+' · '+tm(cl.closed_at)+'</div>':'<div class="info" style="padding:12px 16px;font-size:13px;line-height:1.7">راجع تسجيلات اليوم على الكاميرات، عدّل أي وقت غلط، وبعدها اقفل اليوم.</div>';
+ body.innerHTML=sel+'<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px"><button class="ico" id="cpv">›</button><b style="font-size:15px">'+clsDayTxt(CLS.day)+'</b><button class="ico" id="cnx">‹</button></div>'+banner+
+  '<div class="sectl">تسجيلات اليوم</div><div class="grp">'+(rows||'<div class="empty">مفيش موظفين في الفرع</div>')+'</div>'+
+  (fxRows?'<div class="sectl">التعديلات</div><div class="grp">'+fxRows+'</div>':'')+
+  (cl?'':'<div style="height:12px"></div><button class="btn" id="ccd">قفل اليوم وتسليمه للحسابات</button>');
+ const sh=n=>{const dt=new Date(CLS.day+'T12:00:00');dt.setDate(dt.getDate()+n);CLS.day=cairoDay(dt);clsView()};
+ body.querySelector('#cpv').onclick=()=>sh(-1);body.querySelector('#cnx').onclick=()=>sh(1);
+ const s2=body.querySelector('#cbs');if(s2)s2.onchange=()=>{CLS.br=+s2.value;clsView()};
+ body.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>clsEdit(b.dataset.eid,b.dataset.ed));
+ const ccd=body.querySelector('#ccd');if(ccd)ccd.onclick=async()=>{const brn=(M.branches.find(b=>b.id===CLS.br)||{}).name||'';const ok=await confirmBox('تقفل يوم '+clsDayTxt(CLS.day)+' لفرع '+brn+'؟ بعد القفل مش هينفع تعدل تسجيلات اليوم.','قفل اليوم');if(!ok)return;try{await rpc('att_cam_close_day',{p_branch:CLS.br,p_day:CLS.day},true);toast('تم قفل اليوم');clsView()}catch(_){toast('تعذر القفل')}};
+}
+function clsEdit(eid,kind){
+ const e=((CLS.data&&CLS.data.punches)||[]).find(x=>x.id===eid);if(!e)return;
+ const pid=kind==='in'?e.in_id:e.out_id;if(!pid)return;
+ const cur=hmC(kind==='in'?e.in_at:e.out_at);
+ sheet('<h3>تعديل وقت '+(kind==='in'?'الحضور':'الانصراف')+'</h3><div class="sub">'+esc(e.name)+' · '+clsDayTxt(CLS.day)+'</div><label>الوقت الصحيح</label><input id="ct" type="time" value="'+cur+'"><div class="err" id="ce"></div><button class="btn" id="cs">حفظ التعديل</button><button class="btn gh" id="cc2" style="margin-top:8px">إلغاء</button>',(bg,close)=>{
+  bg.querySelector('#cc2').onclick=close;
+  bg.querySelector('#cs').onclick=async()=>{const t=bg.querySelector('#ct').value,er=bg.querySelector('#ce');if(!/^[0-9]{1,2}:[0-9]{2}$/.test(t)){er.textContent='اكتب الوقت صح';return}const b=bg.querySelector('#cs');b.disabled=true;
+   try{await rpc('att_cam_fix_punch',{p_punch:pid,p_day:CLS.day,p_time:t,p_kind:kind},true);close();toast('تم حفظ التعديل');clsView()}catch(_){er.textContent='تعذر الحفظ';b.disabled=false}};
+ });
+}
+
 /* ---- home ---- */
 async function homeView(){
  const body=document.getElementById('body');body.innerHTML='<div class="empty">جاري التحميل…</div>';
