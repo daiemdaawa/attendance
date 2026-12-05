@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=43;
+const APPV=44;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -107,7 +107,7 @@ async function kiosk(){
  const pc=LS.get('att_phb');if(pc&&pc.code===K.code)K.phb=pc.m;
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="bn">'+esc(K.branch||'')+'</h1></div></div></div><div class="wrap" id="kw">'+(K.tab==='rep'?'<div id="list"><div class="empty">جاري التحميل…</div></div></div>'+KTABS()+'<div hidden>':'')+'<div class="clock"><div><span id="dt"></span><div style="font-size:13px;opacity:.8;margin-top:2px">'+esc(K.tab==='out'?'اختار اسمك علشان تسجل انصرافك':'اختار اسمك علشان تسجل')+'</div></div><b id="clk"></b></div><div class="kq"><input id="kq" type="search" autocomplete="off" placeholder="اكتب رقم الموظف أو الاسم" value="'+esc(K.q||'')+'"></div><div id="list"><div class="empty">جاري التحميل…</div></div></div>'+(K.tab==='rep'?'</div>':KTABS());
  const tick=()=>{const c=document.getElementById('clk');if(!c){clearInterval(clockT);return}const tt=tm(new Date().toISOString()).split(' ');c.innerHTML=tt[0]+' <i style="font-size:16px;font-style:normal;opacity:.85">'+(tt[1]||'')+'</i>';document.getElementById('dt').textContent=fDW.format(new Date())};
- tick();clockT=setInterval(tick,15000);
+ tick();clockT=setInterval(tick,15000);kioskMsg();setInterval(kioskMsg,20000);
  {const kq=document.getElementById('kq');if(kq){kq.oninput=()=>{K.q=kq.value;drawList()}}}kBind();
  
  await loadEmps();loadKioskPhotos();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(false){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
@@ -220,7 +220,7 @@ function mLogin(msg,bad){
 async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort,lat,lng,radius_m&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id);await signPhotos(e.map(x=>x.photo))}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
- const T=ROLE==='area'?[['home','الرئيسية']]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات']]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&M.tab!=='home')M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
+ bellStart();const T=ROLE==='area'?[['home','الرئيسية']]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات']]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&M.tab!=='home')M.tab='home';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
   document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',ros:'الموظفون',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات',cls:'تعديل التسجيلات'}[M.tab];
@@ -254,13 +254,18 @@ async function clsView(){
  const fxRows=(d.fixes||[]).map(f=>'<div class="gr" style="cursor:default"><span class="av" style="background:#fff3e0">✎</span><span class="nm">'+esc(f.employee_name)+'<span style="display:block;font-size:12px;color:var(--mut)">'+(f.old_kind==='in'?'حضور':'انصراف')+' '+hmC(f.old_at)+' ← '+(f.new_kind==='in'?'حضور':'انصراف')+' '+hmC(f.new_at)+'</span></span><span style="font-size:11px;color:var(--mut);text-align:left">'+esc(f.by_email||'')+'<br>'+tm(f.created_at)+'</span></div>').join('');
  const sel=brs.length>1?'<label>الفرع</label><select id="cbs">'+brs.map(b=>'<option value="'+b.id+'"'+(b.id===CLS.br?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>':'';
  const banner='<div class="info" style="padding:12px 16px;font-size:13px;line-height:1.7">راجع تسجيلات اليوم على الكاميرات وصحّح أي وقت غلط. كل تعديل بيتسجل باسمك ووقته، والوقت الأصلي بيفضل محفوظ.</div>';
+ const mrows=(d.punches||[]).filter(e=>!e.in_at);
+ const missBlock=mrows.length?'<div class="sectl">مسجلوش النهارده ('+mrows.length+')</div><div class="grp">'+mrows.map(e=>'<div class="gr" style="cursor:default"><span class="av" style="background:#ffe7e5;color:#c0281d">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut)">لسه ماسجلش</span></span></div>').join('')+'</div><button class="btn" id="crm">ابعت تذكير لشاشة الفرع</button>'+(CLS.rem?'<div class="hint" style="text-align:center">اتبعت الساعة '+tm(CLS.rem.at)+' لـ '+CLS.rem.n+' موظف</div>':''):'';
+ const notif=(CAM()&&('Notification' in window)&&Notification.permission!=='granted')?'<button class="btn gh" id="cen" style="margin-top:8px">تفعيل إشعارات التسجيل</button>':'';
  body.innerHTML=sel+'<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px"><button class="ico" id="cpv">›</button><b style="font-size:15px">'+clsDayTxt(CLS.day)+'</b><button class="ico" id="cnx">‹</button></div>'+banner+
   '<div class="sectl">تسجيلات اليوم</div><div class="grp">'+(rows||'<div class="empty">مفيش موظفين في الفرع</div>')+'</div>'+
-  (fxRows?'<div class="sectl">التعديلات</div><div class="grp">'+fxRows+'</div>':'');
+  (fxRows?'<div class="sectl">التعديلات</div><div class="grp">'+fxRows+'</div>':'')+missBlock+notif;
  const sh=n=>{const dt=new Date(CLS.day+'T12:00:00');dt.setDate(dt.getDate()+n);CLS.day=cairoDay(dt);clsView()};
  body.querySelector('#cpv').onclick=()=>sh(-1);body.querySelector('#cnx').onclick=()=>sh(1);
  const s2=body.querySelector('#cbs');if(s2)s2.onchange=()=>{CLS.br=+s2.value;clsView()};
  body.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>clsEdit(b.dataset.eid,b.dataset.ed));
+ const crm=body.querySelector('#crm');if(crm)crm.onclick=async()=>{const names=mrows.map(e=>e.name);try{const r=await rpc('att_cam_send_reminder',{p_branch:CLS.br,p_names:names.join('، ')},true);if(!r||!r.ok){toast('تعذر الإرسال');return}CLS.rem={at:new Date().toISOString(),n:names.length};toast('اتبعت لشاشة الفرع');clsView()}catch(_){toast('تعذر الإرسال')}};
+ const cen=body.querySelector('#cen');if(cen)cen.onclick=async()=>{try{const r=await Notification.requestPermission();toast(r==='granted'?'تم تفعيل الإشعارات':'الإشعارات مقفولة من إعدادات المتصفح')}catch(_){toast('المتصفح مش بيدعم الإشعارات')}clsView()};
 }
 function clsEdit(eid,kind){
  const e=((CLS.data&&CLS.data.punches)||[]).find(x=>x.id===eid);if(!e)return;
@@ -273,6 +278,36 @@ function clsEdit(eid,kind){
  });
 }
 
+
+/* ---- punch bell (cameras) ---- */
+let BELL={ids:null,t:null};
+function bellStart(){if(!CAM())return;if(BELL.t)return;
+ const run=async()=>{try{const p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[];
+  const ids=new Set(p.map(x=>x.id));
+  if(BELL.ids){p.filter(x=>!BELL.ids.has(x.id)).sort((a,b)=>a.at<b.at?1:-1).slice(0,3).forEach(bellShow)}
+  BELL.ids=ids}catch(_){}};
+ run();BELL.t=setInterval(run,12000)}
+function bellShow(x){const k=x.kind==='in'?'حضور':'انصراف';const msg=x.employee_name+' سجل '+k+' · '+tm(x.at);
+ bellSound();bellBanner(msg);
+ if(document.hidden&&window.Notification&&Notification.permission==='granted'){try{new Notification('حضور · صناع السعادة',{body:msg})}catch(_){}}}
+function bellSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const a=new AC();
+ const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';o.frequency.value=880;
+ g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.3,a.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.5);
+ o.start();o.stop(a.currentTime+0.55);setTimeout(()=>{try{a.close()}catch(_){}},800)}catch(_){}}
+function bellBanner(msg){const d=document.createElement('div');d.textContent=msg;
+ d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#0a84ff;color:#fff;padding:16px 18px;font:inherit;font-size:16px;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)';
+ document.body.appendChild(d);setTimeout(()=>d.remove(),7000)}
+
+/* ---- kiosk reminder banner ---- */
+async function kioskMsg(){if(!K.code)return;
+ try{const r=await rpc('att_kiosk_alert',{p_code:K.code});if(!r||!r.ok||!r.msg)return;
+  const m=r.msg;const key='att_msg_'+K.code;const seen=+LS.get(key)||0;if(+m.id<=seen)return;
+  const w=document.getElementById('kw');if(!w)return;let d=document.getElementById('kmb');
+  if(!d){d=document.createElement('div');d.id='kmb';w.insertBefore(d,w.firstChild)}
+  d.style.cssText='background:#ffe7e5;color:#c0281d;border-radius:16px;padding:14px 16px;margin-bottom:10px;font-size:15px;line-height:1.8;font-weight:600';
+  d.innerHTML='<div>مطلوب منك تسجل حضورك:</div><div style="font-size:17px;margin-top:4px">'+esc(m.names||'')+'</div><div style="font-size:12px;font-weight:400;margin-top:6px;opacity:.75">من '+esc(m.by||'')+' · '+tm(m.at)+'</div><button class="btn sm gh" id="kmx" style="margin-top:8px;background:#fff">تم، شفت الرسالة</button>';
+  const b=document.getElementById('kmx');if(b)b.onclick=()=>{LS.set(key,m.id);d.remove()}
+ }catch(_){}}
 /* ---- home ---- */
 async function homeView(){
  const body=document.getElementById('body');body.innerHTML='<div class="empty">جاري التحميل…</div>';
