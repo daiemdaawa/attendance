@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=48;
+const APPV=49;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -536,8 +536,8 @@ async function accDetail(eid,month){
  const lm=rows.reduce((x,w)=>x+(w.late||0),0),ln=rows.filter(w=>w.late).length;
  const diff=h-req;
  const stats='<div class="stats"><div class="st g"><b>'+pairs.length+'</b><span>يوم حضور</span></div><div class="st b"><b>'+hm(h)+'</b><span>إجمالي الساعات</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+sg(diff)+'</b><span>'+(diff<0?'نقص عن المطلوب':'زيادة عن المطلوب')+'</span></div>'+(lm?'<div class="st" style="background:#fff0dc;color:#d9730d"><b>'+lm+'</b><span>دقيقة تأخير ('+ln+' يوم)</span></div>':'')+'</div>';
- const dayRow=w=>'<div class="gr" style="cursor:default;flex-wrap:wrap;min-height:56px"><span class="nm" style="flex:1"><bdi style="font-weight:600">'+w.day+'</bdi><span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(w.pairs?('حضور '+tm(w.fin)+' · انصراف '+tm(w.lout)):(w.fin?'حضور '+tm(w.fin)+' · انصراف —':'مفيش تسجيل'))+'</span></span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span><button class="btn sm gh" data-sum="'+w.day+'">ملخص</button></div>';
- d.innerHTML=stats+'<div class="sectl">أيام الشهر (اضغط ملخص لعرض ملخص الموظف)</div>'+(rows.length?'<div class="grp">'+rows.map(dayRow).join('')+'</div>':'<div class="empty">مفيش تسجيلات في الشهر ده</div>')+'<div class="hint" style="text-align:center">البيانات نفس اللي في ملف Excel · عرض فقط</div>';
+ const dayRow=w=>'<div class="gr" style="cursor:default;flex-wrap:wrap;min-height:56px"><span class="nm" style="flex:1"><bdi style="font-weight:600">'+fDW.format(new Date(w.day+'T12:00:00'))+'</bdi><span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(w.pairs?('حضور '+tm(w.fin)+' · انصراف '+tm(w.lout)):(w.fin?'حضور '+tm(w.fin)+' · انصراف —':'مفيش تسجيل'))+'</span></span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span><button class="btn sm gh" data-sum="'+w.day+'">ملخص</button></div>';
+ d.innerHTML=stats+'<div class="sectl">أيام الشهر</div>'+(rows.length?'<div class="grp">'+rows.map(dayRow).join('')+'</div>':'<div class="empty">مفيش تسجيلات في الشهر ده</div>')+'<div class="hint" style="text-align:center">البيانات نفس اللي في ملف Excel · عرض فقط</div>';
  d.querySelectorAll('[data-sum]').forEach(b=>b.onclick=()=>monthSheet(e));
 }
 
