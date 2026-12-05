@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=44;
+const APPV=45;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -287,7 +287,7 @@ function bellStart(){if(!CAM())return;if(BELL.t)return;
   if(BELL.ids){p.filter(x=>!BELL.ids.has(x.id)).sort((a,b)=>a.at<b.at?1:-1).slice(0,3).forEach(bellShow)}
   BELL.ids=ids}catch(_){}};
  run();BELL.t=setInterval(run,12000)}
-function bellShow(x){const k=x.kind==='in'?'حضور':'انصراف';const msg=x.employee_name+' سجل '+k+' · '+tm(x.at);
+function bellShow(x){const k=x.kind==='in'?'حضور':'انصراف';const bn=bName(x.branch_id);const msg=x.employee_name+' سجل '+k+(bn?' · فرع '+bn:'')+' · '+tm(x.at);
  bellSound();bellBanner(msg);
  if(document.hidden&&window.Notification&&Notification.permission==='granted'){try{new Notification('حضور · صناع السعادة',{body:msg})}catch(_){}}}
 function bellSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const a=new AC();
