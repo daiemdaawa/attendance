@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=39;
+const APPV=40;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -110,7 +110,7 @@ async function kiosk(){
  tick();clockT=setInterval(tick,15000);
  {const kq=document.getElementById('kq');if(kq){kq.oninput=()=>{K.q=kq.value;drawList()}}}kBind();
  
- await loadEmps();loadKioskPhotos();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(false){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
+ await loadEmps();loadKioskPhotos();dayStateBanner();if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')LS.set('att_locdone',1);else if(false){const w=document.querySelector('.wrap');if(w&&!document.getElementById('lb')){const d=document.createElement('div');d.id='lb';d.className='info';d.style.cssText='padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between';d.innerHTML='<span style="font-size:14px;line-height:1.6">'+(p.state==='denied'?'الموقع مقفول لهذا الموقع. فعّله من إعدادات المتصفح علشان يتسجل مكان الحضور.':'الموقع غير مفعّل. فعّله علشان يتسجل مكان الحضور.')+'</span>'+(p.state==='denied'?'':'<button class="btn sm" id="lbb">تفعيل</button>');w.insertBefore(d,w.firstChild.nextSibling);const bb=document.getElementById('lbb');if(bb)bb.onclick=()=>{LS.del('att_locdone');locPrompt()}}}}).catch(()=>{});
 }
 async function loadEmps(){
  const c=LS.get('att_oc');
@@ -153,7 +153,7 @@ function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===
  sheet('<div class="bigav">'+esc(initial(e.name))+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div style="margin-bottom:6px">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div>'+btns+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
   bg.querySelector('#cx').onclick=close;
   bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
-   try{const loc=await locP;const pb=ver.blob||await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,loc:loc,blob:pb,prefix:'m'});
+   try{const st=await rpc('att_day_state',{p_code:K.code}).catch(()=>null);if(st&&st.closed){K.busy=false;close();closedNote(st);return}const loc=await locP;const pb=ver.blob||await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,loc:loc,blob:pb,prefix:'m'});
     if(r&&r.ok&&r.dup){toast('تم تسجيل نفس العملية قبل أقل من دقيقة');close()}
     else if(r&&r.ok){close();if(navigator.vibrate)navigator.vibrate(40);done(r,loc)}
     else{toast('تعذر التسجيل، حدّث الصفحة وحاول مرة أخرى');close();loadEmps()}}
@@ -162,6 +162,11 @@ function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===
 function done(r,loc){const i=r.kind==='in';const col=i?'var(--gr)':'var(--rd)';const d=document.createElement('div');d.className='done';
  d.innerHTML='<div class="ck" style="background:'+col+'"><svg viewBox="0 0 52 52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 27l8 8 16-17"/></svg></div><h2>تم تسجيل '+(i?'الحضور':'الانصراف')+'</h2><div class="nmx">'+esc(r.name)+'</div><div class="tm">'+tm(r.at)+'</div><div class="mt">'+esc(K.branch||'')+' · '+fDW.format(new Date(r.at))+'</div><div class="mt" style="margin-top:6px;color:'+(loc?'var(--gr2)':'var(--rd)')+'">'+(loc?'تم تسجيل الموقع':'تم التسجيل بدون موقع (فعّل الموقع من إعدادات المتصفح)')+'</div>'+(r.pending?'<div class="mt" style="margin-top:6px;color:#b45f00">اتحفظ على التليفون وهيترفع لما النت يرجع</div>':'')+'<div class="bar"><i></i></div>';
  document.body.appendChild(d);let gone=false;const go=()=>{if(gone)return;gone=true;d.remove();loadEmps()};d.onclick=go;setTimeout(go,3500)}
+function dayStateBanner(){rpc('att_day_state',{p_code:K.code}).then(st=>{if(!st||!st.closed)return;const w=document.getElementById('kw');if(!w||document.getElementById('cdb'))return;const d=document.createElement('div');d.id='cdb';d.style.cssText='border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#e7f8ec;color:#1a7f37;font-size:14px;line-height:1.6;font-weight:600;text-align:center';d.textContent='اليوم مقفول · التسجيل متوقف، كلّم مسؤول الكاميرات';w.insertBefore(d,w.firstChild)}).catch(()=>{})}
+function closedNote(st){
+ const by=st&&st.by?'<div class="hint" style="text-align:center;margin-top:8px">قفلها '+esc(st.by)+' · '+tm(st.at)+'</div>':'';
+ sheet('<div style="text-align:center;padding:10px 0 4px"><div style="font-size:40px;line-height:1">🔒</div><h3 style="margin-top:8px">يوم النهارده مقفول</h3><div class="sub">مسؤول الكاميرات قفل يوم فرع '+esc(K.branch||'')+'، فمش هينفع تسجل حضور أو انصراف دلوقتي. لو فيه تسجيل ناقص كلّمه.</div>'+by+'<button class="btn" id="cnok" style="margin-top:10px">تمام</button></div>',(bg,close)=>{bg.querySelector('#cnok').onclick=close});
+}
 function mySheet(e){
  const t=today();let ym=t.slice(0,7);
  const bg=sheet('');
@@ -280,11 +285,12 @@ function clsEdit(eid,kind){
 async function homeView(){
  const body=document.getElementById('body');body.innerHTML='<div class="empty">جاري التحميل…</div>';
  let p;try{p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[]}catch(_){body.innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}
+ let cl=new Set();try{(await rpc('att_closed_days',{p_from:today(),p_to:today(),p_branch:null},true)||[]).forEach(c=>cl.add(+c.branch_id))}catch(_){}
  const act=M.emps.filter(e=>e.active),last=new Map(),seen=new Set();
  p.forEach(x=>{last.set(x.employee_id,x.kind);if(x.kind==='in')seen.add(x.employee_id)});
  const nowIn=e=>last.get(e.id)==='in',did=e=>seen.has(e.id);
  const tot=act.length,now=act.filter(nowIn).length,day=act.filter(did).length;
- body.innerHTML='<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div><div class="sum"><div class="big1"><b>'+tot+'</b><span>قوة الشركة (عدد الموظفين)</span></div><div><b style="color:var(--gr2)">'+now+'</b><span>حاضرون الآن</span></div><div><b>'+day+'</b><span>حضروا اليوم</span></div><div><b style="color:var(--rd)">'+(tot-day)+'</b><span>لم يسجلوا اليوم</span></div></div><div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="grp">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="gr" data-b="'+b.id+'"><span class="nm">'+esc(b.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">قوة الفرع '+be.length+'</span></span><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span><span class="chev">›</span></button>'}).join('')+'</div>';
+ body.innerHTML='<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div><div class="sum"><div class="big1"><b>'+tot+'</b><span>قوة الشركة (عدد الموظفين)</span></div><div><b style="color:var(--gr2)">'+now+'</b><span>حاضرون الآن</span></div><div><b>'+day+'</b><span>حضروا اليوم</span></div><div><b style="color:var(--rd)">'+(tot-day)+'</b><span>لم يسجلوا اليوم</span></div></div><div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="grp">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="gr" data-b="'+b.id+'"><span class="nm">'+esc(b.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">قوة الفرع '+be.length+'</span></span><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span>'+(cl.has(b.id)?'<span class="pill in" style="background:#e7f8ec;color:#1a7f37">مقفول</span>':'')+'<span class="chev">›</span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});if(ROLE==='branches'||ROLE==='area')reqBanner(body)}
 async function reqBanner(body){let q=[];try{q=await api('/rest/v1/att_leave_requests?select=id,employee_id,day,status,br_ok,ar_ok,created_at&order=created_at.desc&limit=40',{auth:true})||[]}catch(_){return}
  if(ROLE==='area'&&MGR&&MGR.branch_ids)q=q.filter(x=>{const e=M.all.find(z=>z.id===x.employee_id);return e&&MGR.branch_ids.includes(e.branch_id)});
@@ -386,6 +392,7 @@ async function sumView(){
  ['df','dt','bs','es'].forEach(i=>document.getElementById(i).onchange=re);
  body.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{smQ(b.dataset.q);sumView()});
  let p;try{p=await rpc('att_report',{p_from:addDays(s.from,-1),p_to:addDays(s.to,1),p_branch:s.branch?+s.branch:null},true)||[]}catch(_){document.getElementById('sres').innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}
+ let cdays=[];try{cdays=(await rpc('att_closed_days',{p_from:s.from,p_to:s.to,p_branch:s.branch?+s.branch:null},true))||[]}catch(_){}
  const sv=[M.rp,M.punches,M.rows];M.rp={from:s.from,to:s.to,branch:s.branch};M.punches=p;buildRows();const rows=M.rows.slice();[M.rp,M.punches,M.rows]=sv;
  s.rows=rows;const agg=new Map();
  emps.filter(e=>!s.emp||e.id===s.emp).forEach(e=>agg.set(e.id,{e,days:0,h:0,req:0,n:0,lm:0,ln:0}));
@@ -395,7 +402,7 @@ async function sumView(){
  const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
  const tlm=list.reduce((x,a)=>x+a.lm,0),tln=list.reduce((x,a)=>x+a.ln,0);
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div>'+(tlm?'<div style="background:#fff0dc"><b style="color:#d9730d">'+tlm+'</b><span>دقيقة تأخير ('+tln+' يوم)</span></div>':'')+'</div>'+(CAM()?'':'<button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><button class="btn gh" id="mr" style="margin-top:8px">تقرير شهري (Excel + PDF)</button>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
+ let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div>'+(cdays.length?'<div style="background:#e7f8ec"><b style="color:#1a7f37">'+cdays.length+'</b><span>يوم مقفول</span></div>':'')+(tlm?'<div style="background:#fff0dc"><b style="color:#d9730d">'+tlm+'</b><span>دقيقة تأخير ('+tln+' يوم)</span></div>':'')+'</div>'+(CAM()?'':'<button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><button class="btn gh" id="mr" style="margin-top:8px">تقرير شهري (Excel + PDF)</button>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
  h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · '+a.days+' يوم'+(a.lm?' · تأخير '+a.lm+' د':'')+'</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const syncS=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==s.from||ft[1]!==s.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
