@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=47;
+const APPV=48;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -450,7 +450,7 @@ async function sumView(){
  const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
  const tlm=list.reduce((x,a)=>x+a.lm,0),tln=list.reduce((x,a)=>x+a.ln,0);
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div>'+(tlm?'<div style="background:#fff0dc"><b style="color:#d9730d">'+tlm+'</b><span>دقيقة تأخير ('+tln+' يوم)</span></div>':'')+'</div>'+(CAM()?'':'<button class="btn" id="xa">تحميل Excel: '+esc(scope)+'</button><button class="btn gh" id="mr" style="margin-top:8px">تقرير شهري (Excel + PDF)</button>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
+ let h='<div class="sum" style="margin-top:14px"><div><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div>'+(tlm?'<div style="background:#fff0dc"><b style="color:#d9730d">'+tlm+'</b><span>دقيقة تأخير ('+tln+' يوم)</span></div>':'')+'</div>'+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
  h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · '+a.days+' يوم'+(a.lm?' · تأخير '+a.lm+' د':'')+'</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const syncS=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==s.from||ft[1]!==s.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
@@ -458,7 +458,7 @@ async function sumView(){
  const xa=document.getElementById('xa');if(xa)xa.onclick=()=>dl(s.emp,null);
  const mrb=document.getElementById('mr');if(mrb)mrb.onclick=()=>monthReportSheet();
  R.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=agg.get(b.dataset.e),e=a.e;const rs=rows.filter(w=>w.eid===e.id);
-  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div>'+(a.lm?'<div class="st" style="background:#fff0dc;color:#d9730d"><b>'+a.lm+'</b><span>دقيقة تأخير ('+a.ln+' يوم)</span></div>':'')+'</div>'+(rs.length?'<div class="grp">'+rs.map(w=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><bdi>'+w.day+'</bdi><span style="flex:1"></span><span class="t">'+(w.fin?tm(w.fin):'—')+' ← '+(w.lout?tm(w.lout):'—')+'</span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span></div>').join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn" id="xe">تحميل Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
+  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div>'+(a.lm?'<div class="st" style="background:#fff0dc;color:#d9730d"><b>'+a.lm+'</b><span>دقيقة تأخير ('+a.ln+' يوم)</span></div>':'')+'</div>'+(rs.length?'<div class="grp">'+rs.map(w=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><bdi>'+w.day+'</bdi><span style="flex:1"></span><span class="t">'+(w.fin?tm(w.fin):'—')+' ← '+(w.lout?tm(w.lout):'—')+'</span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span></div>').join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn sm gh" id="xe" style="display:block;margin:14px auto 0">تصدير Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
   bg.querySelector('#cl').onclick=bg.close;const xe=bg.querySelector('#xe');if(xe)xe.onclick=()=>dl(e.id,e.name)})}
 
 /* ---- auto-delete punch photos older than 90 days (owner, once a day; records and hours stay) ---- */
@@ -511,12 +511,42 @@ const JCOL={'مدير منطقة':['#f3e8fd','#8a3fc0'],'مدير فروع':['#e
 const jobPill=j=>{if(!j)return '';const c=JCOL[j]||JCOL['أخرى'];return '<span class="jp" style="background:'+c[0]+';color:'+c[1]+'">'+esc(j)+'</span>'};
 const jobLine=e=>{const cd=e.emp_code||e.code;const p=jobPill(e.job);if(!p&&!cd)return '';return '<small style="display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px">'+p+(p&&cd?' ':'')+(cd?esc(String(cd)):'')+'</small>'};
 const dupMsg=err=>/duplicate|unique|23505/i.test(String(err&&(err.message||err)))?'الكود مستخدم لموظف آخر':'تعذر الحفظ';
+
+/* ---- accountant: employee detail screen (read only) ---- */
+let AD={eid:null,m:null};
+const arM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const mLabel=m=>arM[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const mAdd=(m,n)=>{const y=+m.slice(0,4),mo=+m.slice(5,7)+n;const d=new Date(Date.UTC(y,mo-1,1));return d.toISOString().slice(0,7)};
+async function accDetail(eid,month){
+ const body=document.getElementById('body');const e=M.all.find(x=>x.id===eid);if(!e)return;
+ const cm=month||AD.m||today().slice(0,7);AD.m=cm;AD.eid=eid;
+ const from=cm+'-01';const lastDay=new Date(Date.UTC(+cm.slice(0,4),+cm.slice(5,7),0)).toISOString().slice(0,10);
+ const to=(cm===today().slice(0,7))?today():(lastDay<today()?lastDay:today());
+ body.innerHTML='<button class="btn sm gh" id="bk2" style="margin-bottom:12px">‹ رجوع للموظفين</button><div class="hero" style="padding:6px 8px 10px">'+avHtml(e,'bigav')+'<h2 style="font-size:24px;margin:6px 0 2px">'+esc(e.name)+'</h2><div class="hint" style="margin:0">'+esc(bName(e.branch_id))+(e.job?' · '+esc(e.job):'')+'</div></div><div class="grp" style="padding:10px 12px"><div class="row" style="align-items:center"><button class="btn sm gh" id="pm">‹</button><div style="flex:1;text-align:center;font-weight:700" id="mlb">'+mLabel(cm)+'</div><button class="btn sm gh" id="nm">›</button></div></div><div id="adbody"><div class="hint" style="text-align:center">جارٍ التحميل…</div></div>';
+ document.getElementById('bk2').onclick=()=>{AD.eid=null;mShell()};
+ document.getElementById('pm').onclick=()=>accDetail(eid,mAdd(cm,-1));
+ const nb=document.getElementById('nm');nb.disabled=cm>=today().slice(0,7);nb.onclick=()=>accDetail(eid,mAdd(cm,1));
+ let p=[];try{p=await rpc('att_report',{p_from:addDays(from,-1),p_to:addDays(to,1),p_branch:null},true)||[]}catch(_){}
+ const sv=[M.rp,M.punches,M.rows];M.rp={from,to,branch:''};M.punches=p;buildRows();const rows=M.rows.filter(w=>w.eid===eid).sort((a,b)=>a.day<b.day?1:-1);[M.rp,M.punches,M.rows]=sv;
+ const d=document.getElementById('adbody');if(!d)return;
+ const pairs=rows.filter(w=>w.pairs);
+ const h=pairs.reduce((x,w)=>x+w.hours,0);
+ let req=pairs.reduce((x,w)=>x+w.req,0);
+ M.lv&&M.lv.forEach((k,key)=>{if(k!=='absent')return;const [dd,id]=key.split('|');if(id!==eid||dd<from||dd>to)return;if(rows.some(w=>w.day===dd&&w.pairs))return;req+=(+e.req_hours||0)});
+ const lm=rows.reduce((x,w)=>x+(w.late||0),0),ln=rows.filter(w=>w.late).length;
+ const diff=h-req;
+ const stats='<div class="stats"><div class="st g"><b>'+pairs.length+'</b><span>يوم حضور</span></div><div class="st b"><b>'+hm(h)+'</b><span>إجمالي الساعات</span></div><div class="st '+(diff<0?'o':'g')+'"><b>'+sg(diff)+'</b><span>'+(diff<0?'نقص عن المطلوب':'زيادة عن المطلوب')+'</span></div>'+(lm?'<div class="st" style="background:#fff0dc;color:#d9730d"><b>'+lm+'</b><span>دقيقة تأخير ('+ln+' يوم)</span></div>':'')+'</div>';
+ const dayRow=w=>'<div class="gr" style="cursor:default;flex-wrap:wrap;min-height:56px"><span class="nm" style="flex:1"><bdi style="font-weight:600">'+w.day+'</bdi><span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(w.pairs?('حضور '+tm(w.fin)+' · انصراف '+tm(w.lout)):(w.fin?'حضور '+tm(w.fin)+' · انصراف —':'مفيش تسجيل'))+'</span></span><span class="pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></span><button class="btn sm gh" data-sum="'+w.day+'">ملخص</button></div>';
+ d.innerHTML=stats+'<div class="sectl">أيام الشهر (اضغط ملخص لعرض ملخص الموظف)</div>'+(rows.length?'<div class="grp">'+rows.map(dayRow).join('')+'</div>':'<div class="empty">مفيش تسجيلات في الشهر ده</div>')+'<div class="hint" style="text-align:center">البيانات نفس اللي في ملف Excel · عرض فقط</div>';
+ d.querySelectorAll('[data-sum]').forEach(b=>b.onclick=()=>monthSheet(e));
+}
+
 function empView(){const body=document.getElementById('body');
  const list=M.all.filter(e=>String(e.branch_id)===M.eb);
  body.innerHTML='<label style="margin-top:0">الفرع</label><select id="eb">'+M.branches.map(b=>'<option value="'+b.id+'" '+(String(b.id)===M.eb?'selected':'')+'>'+esc(b.name)+' ('+M.all.filter(e=>e.branch_id===b.id&&e.active).length+')</option>').join('')+'</select>'+(RO()?'<div class="hint">عرض فقط: التعديل للمالك. اضغط على اسم لعرض ملخصه الشهري.</div>':'<div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div>')+'<div id="el">'+(list.length?'<div class="grp">'+list.map(e=>'<button class="gr" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'">'+avHtml(e,'av')+'<span class="nm">'+esc(e.name)+(jobLine(e)||'<small style="display:block;font-size:12px;color:var(--mut);font-weight:400">بدون وظيفة</small>')+'</span>'+'<span class="pill">'+(!e.active?'متوقف':e.att===false?'بدون حضور':hm(+e.req_hours)+' ساعة')+'</span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".</div>')+'</div><div class="hint">الرقم على كل موظف هو عدد ساعات العمل المطلوبة يوميًا (١٠ أو ١٢). اضغط على الموظف لتعديل اسمه أو ساعاته أو نقله لفرع آخر.</div>';
  document.getElementById('eb').onchange=e=>{M.eb=e.target.value;empView()};
  if(!RO()){document.getElementById('ad').onclick=()=>addEmp(false);document.getElementById('bk').onclick=()=>addEmp(true)}
- body.querySelectorAll('.gr').forEach(b=>b.onclick=()=>RO()?(M.all.find(x=>x.id===b.dataset.id).att===false?0:monthSheet(M.all.find(x=>x.id===b.dataset.id))):editEmp(b.dataset.id))}
+ body.querySelectorAll('.gr').forEach(b=>b.onclick=()=>RO()?(M.all.find(x=>x.id===b.dataset.id).att===false?0:accDetail(b.dataset.id)):editEmp(b.dataset.id))}
 function hrsSeg(v){return '<div class="seg" id="hs">'+[10,12].map(h=>'<button type="button" data-h="'+h+'" class="'+(+v===h?'on':'')+'">'+h+' ساعة</button>').join('')+'<button type="button" data-h="x" class="'+(+v!==10&&+v!==12?'on':'')+'">أخرى</button></div><input id="hx" type="number" step="0.5" min="1" max="24" value="'+(+v)+'" style="'+(+v!==10&&+v!==12?'':'display:none')+'">'}
 function hrsBind(bg){let cur=+bg.querySelector('#hx').value||10;bg.querySelectorAll('#hs button').forEach(b=>b.onclick=()=>{bg.querySelectorAll('#hs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const x=bg.querySelector('#hx');if(b.dataset.h==='x'){x.style.display='';x.focus()}else{x.style.display='none';x.value=b.dataset.h}})}
 const hrsVal=bg=>{const v=+bg.querySelector('#hx').value;return v>0&&v<=24?v:10};
