@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=42;
+const APPV=43;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -316,12 +316,12 @@ function rosterView(){
   const bd=new Map(),per=new Map();
   rows.forEach(w=>{if(!w.ps.length)return;const st=bd.get(w.bid)||new Set();st.add(w.day);bd.set(w.bid,st);const a=per.get(w.eid)||{d:0,l:0};a.d++;if(w.late)a.l++;per.set(w.eid,a)});
   const emps=M.emps.filter(e=>e.active);
-  const calc=e=>{const open=(bd.get(e.branch_id)||new Set()).size;const a=per.get(e.id)||{d:0,l:0};if(open<3)return{low:1,open:open,d:a.d,l:a.l};return{low:0,open:open,d:a.d,l:a.l,v:Math.max(0,Math.min(100,Math.round(((a.d-0.5*a.l)/open)*100)))}};
-  const head='<div style="background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px"><div style="font-size:12px;color:var(--mut)">الفترة</div><b style="font-size:15px">من '+fDW.format(new Date(from+'T12:00:00'))+' لحد النهارده</b><div style="font-size:12px;color:var(--mut);line-height:1.8;margin-top:6px">الالتزام = (أيام الحضور − نص يوم لكل يوم تأخير) ÷ أيام الشهر اللي فيها تسجيلات في فرعه. لو الأيام أقل من ٣ بنكتب "بيانات قليلة".</div></div>';
+  const elapsed=+today().slice(8,10);const calc=e=>{const a=per.get(e.id)||{d:0,l:0};if(elapsed<3)return{low:1,open:elapsed,d:a.d,l:a.l};return{low:0,open:elapsed,d:a.d,l:a.l,v:Math.max(0,Math.min(100,Math.round(((a.d-0.5*a.l)/elapsed)*100)))}};
+  const head='<div style="background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px"><div style="font-size:12px;color:var(--mut)">الفترة</div><b style="font-size:15px">من '+fDW.format(new Date(from+'T12:00:00'))+' لحد النهارده</b><div style="font-size:12px;color:var(--mut);line-height:1.8;margin-top:6px">الالتزام = (أيام الحضور − نص يوم لكل يوم تأخير) ÷ أيام الشهر لحد النهارده. اليوم اللي مافيهوش تسجيل بينزل بالنسبة، واللي ماسجلش ولا مرة بيظهر 0%.</div></div>';
   const draw=q=>{
    const list=emps.filter(e=>!q||e.name.indexOf(q)>=0).sort((a,b)=>{const sb=id=>(M.branches.find(x=>x.id===id)||{sort:99}).sort;return sb(a.branch_id)-sb(b.branch_id)||a.name.localeCompare(b.name,'ar')});
    body.innerHTML=head+'<div class="kq" style="margin:0 0 10px"><input id="rq" type="search" placeholder="ابحث باسم الموظف" value="'+esc(q||'')+'"></div>'+(list.length?'<div class="grp">'+list.map(e=>{const c=calc(e);
-    const pill=c.low?'<span class="pill" style="background:#f2f2f7;color:#8e8e93">بيانات قليلة</span>':'<span class="pill" style="background:'+(c.v>=90?'#e7f8ec':c.v>=70?'#fff3e0':'#ffe7e5')+';color:'+(c.v>=90?'#1a7f37':c.v>=70?'#b26b00':'#c62d20')+';font-weight:700"><bdi>'+c.v+'%</bdi></span>';
+    const pill=c.low?'<span class="pill" style="background:#f2f2f7;color:#8e8e93">بيانات قليلة</span>':(c.d===0?'<span class="pill" style="background:#ffe7e5;color:#c62d20;font-weight:700">لم يسجل ولا مرة</span>':'<span class="pill" style="background:'+(c.v>=90?'#e7f8ec':c.v>=70?'#fff3e0':'#ffe7e5')+';color:'+(c.v>=90?'#1a7f37':c.v>=70?'#b26b00':'#c62d20')+';font-weight:700"><bdi>'+c.v+'%</bdi></span>');
     return '<div class="gr" style="cursor:default">'+avHtml(e,'av')+'<span class="nm">'+esc(e.name)+(jobLine(e)||'<small style="display:block;font-size:12px;color:var(--mut);font-weight:400">بدون وظيفة</small>')+'<small style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(e.branch_id))+' · حضر '+c.d+' من '+c.open+' يوم'+(c.l?' · تأخير '+c.l+' يوم':'')+'</small></span>'+pill+'</div>'}).join('')+'</div>':'<div class="empty">مفيش نتائج</div>');
    const i=body.querySelector('#rq');if(i){i.oninput=()=>{const v=i.value;const pos=i.selectionStart;draw(v);const ni=document.getElementById('rq');if(ni){ni.focus();try{ni.setSelectionRange(pos,pos)}catch(_){}}}};
   };
