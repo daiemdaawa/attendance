@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=45;
+const APPV=46;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -256,16 +256,16 @@ async function clsView(){
  const banner='<div class="info" style="padding:12px 16px;font-size:13px;line-height:1.7">راجع تسجيلات اليوم على الكاميرات وصحّح أي وقت غلط. كل تعديل بيتسجل باسمك ووقته، والوقت الأصلي بيفضل محفوظ.</div>';
  const mrows=(d.punches||[]).filter(e=>!e.in_at);
  const missBlock=mrows.length?'<div class="sectl">مسجلوش النهارده ('+mrows.length+')</div><div class="grp">'+mrows.map(e=>'<div class="gr" style="cursor:default"><span class="av" style="background:#ffe7e5;color:#c0281d">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut)">لسه ماسجلش</span></span></div>').join('')+'</div><button class="btn" id="crm">ابعت تذكير لشاشة الفرع</button>'+(CLS.rem?'<div class="hint" style="text-align:center">اتبعت الساعة '+tm(CLS.rem.at)+' لـ '+CLS.rem.n+' موظف</div>':''):'';
- const notif=(CAM()&&('Notification' in window)&&Notification.permission!=='granted')?'<button class="btn gh" id="cen" style="margin-top:8px">تفعيل إشعارات التسجيل</button>':'';
+
  body.innerHTML=sel+'<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px"><button class="ico" id="cpv">›</button><b style="font-size:15px">'+clsDayTxt(CLS.day)+'</b><button class="ico" id="cnx">‹</button></div>'+banner+
   '<div class="sectl">تسجيلات اليوم</div><div class="grp">'+(rows||'<div class="empty">مفيش موظفين في الفرع</div>')+'</div>'+
-  (fxRows?'<div class="sectl">التعديلات</div><div class="grp">'+fxRows+'</div>':'')+missBlock+notif;
+  (fxRows?'<div class="sectl">التعديلات</div><div class="grp">'+fxRows+'</div>':'')+missBlock;
  const sh=n=>{const dt=new Date(CLS.day+'T12:00:00');dt.setDate(dt.getDate()+n);CLS.day=cairoDay(dt);clsView()};
  body.querySelector('#cpv').onclick=()=>sh(-1);body.querySelector('#cnx').onclick=()=>sh(1);
  const s2=body.querySelector('#cbs');if(s2)s2.onchange=()=>{CLS.br=+s2.value;clsView()};
  body.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>clsEdit(b.dataset.eid,b.dataset.ed));
  const crm=body.querySelector('#crm');if(crm)crm.onclick=async()=>{const names=mrows.map(e=>e.name);try{const r=await rpc('att_cam_send_reminder',{p_branch:CLS.br,p_names:names.join('، ')},true);if(!r||!r.ok){toast('تعذر الإرسال');return}CLS.rem={at:new Date().toISOString(),n:names.length};toast('اتبعت لشاشة الفرع');clsView()}catch(_){toast('تعذر الإرسال')}};
- const cen=body.querySelector('#cen');if(cen)cen.onclick=async()=>{try{const r=await Notification.requestPermission();toast(r==='granted'?'تم تفعيل الإشعارات':'الإشعارات مقفولة من إعدادات المتصفح')}catch(_){toast('المتصفح مش بيدعم الإشعارات')}clsView()};
+
 }
 function clsEdit(eid,kind){
  const e=((CLS.data&&CLS.data.punches)||[]).find(x=>x.id===eid);if(!e)return;
@@ -288,8 +288,7 @@ function bellStart(){if(!CAM())return;if(BELL.t)return;
   BELL.ids=ids}catch(_){}};
  run();BELL.t=setInterval(run,12000)}
 function bellShow(x){const k=x.kind==='in'?'حضور':'انصراف';const bn=bName(x.branch_id);const msg=x.employee_name+' سجل '+k+(bn?' · فرع '+bn:'')+' · '+tm(x.at);
- bellSound();bellBanner(msg);
- if(document.hidden&&window.Notification&&Notification.permission==='granted'){try{new Notification('حضور · صناع السعادة',{body:msg})}catch(_){}}}
+ bellSound();bellBanner(msg)}
 function bellSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const a=new AC();
  const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';o.frequency.value=880;
  g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.3,a.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.5);
